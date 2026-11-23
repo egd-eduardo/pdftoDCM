@@ -821,9 +821,16 @@ Three properties make it safe to run against a live worklist:
   a client, and the whole network surface is two files.
 - **It never writes to the configuration** it imports, which is this application's own
   `config.json`.
-- **It keeps patient data out of its own log.** The diagnostic log holds the question, the
-  counts and the statuses; patient data goes only to a CSV or a raw folder somebody asked
-  for.
+- **Its own files sit beside it**, not under a profile folder: `WorklistExplorer.settings.json`
+  holds the servers it was told about, and `WorklistExplorer.log` is a plain text log with one
+  line per returned row, meant to be followed in a tail viewer while a query runs. A folder
+  that cannot be written to, Program Files being the usual reason, falls back to the per user
+  application data folder and says so.
+- **That log holds patient identifiable data**, deliberately, and its own header says so. A
+  log of counts cannot answer "is the examination from last December in there", which is the
+  question the tool exists for. It can be turned down to the questions, the counts and the
+  statuses, which is the version that can be sent to somebody else, and it rolls over at
+  20 MB keeping one previous file.
 
 **It references none of this application's projects**, deliberately. A tool that shared
 `PdfToDicom.Core` would inherit the same query builder and the same reading of a response,

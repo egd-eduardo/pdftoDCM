@@ -23,7 +23,8 @@
 
             <!-- Configuration file -->
             <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                <TextBlock Style="{StaticResource Label}" Text="Configuration (opened read only):" />
+                <TextBlock Style="{StaticResource Label}"
+                           Text="Import from PDF to DICOM (opened read only, never written):" />
                 <Button DockPanel.Dock="Right" Content="Load" Click="OnLoadConfig" />
                 <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseConfig" />
                 <TextBox x:Name="ConfigPathBox" Margin="0,0,6,0" VerticalContentAlignment="Center" />
@@ -76,9 +77,19 @@
                         ToolTip="Sends empty Modality and Scheduled Station AE keys: the plainest question." />
                 <Button Content="Restore filters from file" Click="OnRestoreFilters" />
                 <Button Content="C-ECHO ticked" Click="OnEcho" />
-                <TextBlock Style="{StaticResource Label}" Foreground="#555" Margin="12,0,0,0"
-                           Text="Values in red are sent as matching keys; a non empty one excludes everything else." />
+                <Separator Margin="8,0" />
+                <!-- This tool's own settings, which have nothing to do with the file above:
+                     that one belongs to PDF to DICOM and is only ever read. -->
+                <Button Content="Save settings" Click="OnSaveSettings" FontWeight="Bold"
+                        ToolTip="Writes the list above, the dates, the page size and the ceiling to this tool's own file, beside the program." />
+                <Button Content="Reload settings" Click="OnReloadSettings" />
+                <Button Content="Open folder" Click="OnOpenToolFolder"
+                        ToolTip="Opens the folder holding the settings file and the log." />
+                <CheckBox x:Name="LogRowsBox" Content="Log every entry" IsChecked="True" VerticalAlignment="Center"
+                          Margin="8,0,0,0" Checked="OnLogRowsChanged" Unchecked="OnLogRowsChanged"
+                          ToolTip="Writes one line per returned row to the log file. The log then holds patient identifiable data." />
             </StackPanel>
+
 
             <!-- The question -->
             <WrapPanel Grid.Row="4" Margin="0,0,0,4">
@@ -148,7 +159,8 @@
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
                             <Button Content="Save diagnostics as..." Click="OnSaveDiagnostics" />
                             <Button Content="Clear" Click="OnClearDiagnostics" />
-                            <TextBlock x:Name="LogPathText" Style="{StaticResource Label}" Foreground="#555" />
+                            <TextBlock x:Name="LogPathText" Style="{StaticResource Label}" Foreground="#555"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                         <TextBox x:Name="DiagnosticsBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"

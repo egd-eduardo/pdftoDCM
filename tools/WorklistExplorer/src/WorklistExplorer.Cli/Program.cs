@@ -19,7 +19,14 @@ internal static class Program
 
         Usage: WorklistExplorer.Cli [options]
 
-        Configuration
+        Settings of this tool's own, kept beside the program
+          --settings            Use the servers saved in WorklistExplorer.settings.json.
+                                This is the default when that file exists and no --config,
+                                --host or --server is given.
+          --save-settings       Save the servers this run used to that file, then carry on.
+          --no-settings         Ignore the saved settings entirely.
+
+        Configuration of the PDF to DICOM application
           --config PATH         PDF to DICOM config.json to import (opened read only).
                                 Default: the PDF to DICOM application's own file.
           --list                Show the imported servers and their settings, then stop.
@@ -47,6 +54,9 @@ internal static class Program
           --raw FOLDER          write every received dataset to a text file in FOLDER.
                                 These files contain patient identifiable data.
           --echo                C-ECHO the selected servers and stop.
+          --no-row-log          Keep rows out of the log file, leaving the questions, the
+                                counts and the statuses. The log is beside the program and
+                                otherwise holds one line per returned row.
         """;
 
     private static async Task<int> Main(string[] args)
@@ -73,8 +83,37 @@ internal static class Program
         // two never mix in a redirected file.
         var info = o.OutPath == "-" ? Console.Error : Console.Out;
 
+        // The tool's own settings, read first so the log knows where to live and whether to
+        // write rows.
+        var loaded = LocalSettings.Load();
+        var settings = loaded.Settings;
+        var settingsFolder = Path.GetDirectoryName(loaded.Path);
+
         var targets = new List<QueryTarget>();
-        if (o.Host is not null)
+
+        // Saved servers are used when there are some and nothing more specific was asked
+        // for. --settings forces them, --no-settings refuses them, and naming a host, a
+        // configuration or a server by name is itself a more specific instruction.
+        var wantsSettings =
+            !o.IgnoreSettings &&
+            (o.UseSettings ||
+             (settings.Servers.Count > 0 && o.Host is null && o.ConfigPath is null && o.Servers.Count == 0));
+
+        if (wantsSettings && settings.Servers.Count == 0 && o.UseSettings)
+        {
+            Console.Error.WriteLine($"No servers are saved in {loaded.Path}.");
+            Console.Error.WriteLine("Save some with --host, --port, --called, --calling and --save-settings.");
+            return 2;
+        }
+
+        if (wantsSettings)
+        {
+            info.WriteLine(loaded.Note);
+            foreach (var saved in settings.Servers) targets.Add(saved.ToTarget());
+            PrintServers(info, targets);
+            if (o.ListOnly) return 0;
+        }
+        else if (o.Host is not null)
         {
             targets.Add(new QueryTarget
             {
@@ -149,10 +188,25 @@ internal static class Program
             return 2;
         }
 
+        // The log and any requested save happen before the echo branch, not after it.
+        // Written the other way round first, which made --save-settings do nothing at all
+        // when combined with --echo, and left the first thing anybody runs unlogged. Found
+        // by running the tool rather than by reading it.
+        var log = new DiagnosticLog(settingsFolder, o.LogRows && settings.LogEveryEntry);
+        SaveSettingsIfAsked(o, settings, loaded.Path, targets, info, log);
+
         if (o.EchoOnly)
         {
+            log.Line("ASK", $"C-ECHO to {targets.Count} server(s): " +
+                            string.Join("; ", targets.Select(x => $"{x.Name} {x.Endpoint}")));
+
             foreach (var line in await Task.WhenAll(targets.Select(t => WorklistQueryRunner.EchoAsync(t, CancellationToken.None))))
+            {
                 info.WriteLine(line);
+                log.Line("ECHO", line);
+            }
+
+            info.WriteLine($"Log: {log.FilePath}");
             return 0;
         }
 
@@ -163,7 +217,11 @@ internal static class Program
         }
 
         var options = new QueryOptions { Dates = o.Dates, Ceiling = o.Ceiling, RawFolder = o.RawFolder };
-        var log = new DiagnosticLog();
+
+        log.Line("ASK", $"Console query against {targets.Count} server(s): " +
+                        string.Join("; ", targets.Select(x => $"{x.Name} {x.Endpoint}")) +
+                        $"; dates {o.Dates.Describe(DateTime.Today)}; ceiling {o.Ceiling:N0}");
+
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
@@ -179,7 +237,8 @@ internal static class Program
             var text = r.Report.ToText();
             info.WriteLine();
             info.Write(text);
-            log.Write(text);
+            log.Block("REPORT", text);
+            log.Rows(r.Rows);
             totalRows += r.Rows.Count;
             if (r.Report.Failure is not null || r.Report.CeilingReached || !r.Report.FinalStatusIsSuccess) exit = 2;
         }
@@ -197,7 +256,9 @@ internal static class Program
             info.WriteLine();
             info.WriteLine($"CSV: {Path.GetFullPath(outPath)} ({allRows.Count.ToString("N0", CultureInfo.InvariantCulture)} rows). It contains patient identifiable data.");
         }
-        info.WriteLine($"Diagnostic log (no patient data): {log.FilePath}");
+        info.WriteLine(log.IncludeRows
+            ? $"Log, one line per returned row, so it holds patient identifiable data: {log.FilePath}"
+            : $"Log, questions, counts and statuses only: {log.FilePath}");
         info.WriteLine($"Total scheduled procedure steps kept across {results.Length} server(s): {totalRows.ToString("N0", CultureInfo.InvariantCulture)}");
 
         if (exit == 0 && totalRows == 0) exit = 1;
@@ -227,9 +288,41 @@ internal static class Program
         public void Report(string value) => write(value);
     }
 
+    /// <summary>Writes the servers this run used to the tool's own settings file.</summary>
+    /// <remarks>
+    /// The whole list as it will be queried, including anything imported and then edited on
+    /// the command line, because what somebody wants kept is the question they just asked.
+    /// The PDF to DICOM configuration it may have come from is not touched.
+    /// </remarks>
+    private static void SaveSettingsIfAsked(
+        Options o, LocalSettings settings, string path, List<QueryTarget> targets, TextWriter info, DiagnosticLog log)
+    {
+        if (!o.SaveSettings) return;
+
+        settings.Servers = targets.Select(SavedServer.From).ToList();
+        settings.Ceiling = o.Ceiling;
+        settings.LogEveryEntry = o.LogRows && settings.LogEveryEntry;
+
+        try
+        {
+            settings.Save(path);
+            info.WriteLine($"Settings saved: {settings.Servers.Count} server(s) to {path}");
+            log.Line("NOTE", $"Settings saved: {settings.Servers.Count} server(s) to {path}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"The settings could not be saved to {path}: {ex.Message}");
+            log.Line("ERROR", $"Settings could not be saved to {path}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     private sealed class Options
     {
         public bool ShowHelp, ListOnly, IncludeDisabled, ClearFilters, EchoOnly, Tls, TlsAcceptAny;
+        public bool UseSettings, IgnoreSettings, SaveSettings;
+
+        /// <summary>Rows go to the log unless this is turned off, which is what the window does too.</summary>
+        public bool LogRows = true;
         public string? ConfigPath, Host, Called, Calling, ManualName, Modality, Station, OutPath, RawFolder;
         public int? Port, TimeoutSeconds;
         public int Ceiling = QueryOptions.DefaultCeiling;
@@ -248,6 +341,10 @@ internal static class Program
                 {
                     case "--help" or "-h" or "/?": o.ShowHelp = true; break;
                     case "--config": o.ConfigPath = Next(); break;
+                    case "--settings": o.UseSettings = true; break;
+                    case "--no-settings": o.IgnoreSettings = true; break;
+                    case "--save-settings": o.SaveSettings = true; break;
+                    case "--no-row-log": o.LogRows = false; break;
                     case "--list": o.ListOnly = true; break;
                     case "--server": o.Servers.Add(Next()); break;
                     case "--include-disabled": o.IncludeDisabled = true; break;

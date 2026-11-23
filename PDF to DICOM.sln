@@ -36,6 +36,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorklistExplorer.Cli", "too
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorklistExplorer.Wpf", "tools\WorklistExplorer\src\WorklistExplorer.Wpf\WorklistExplorer.Wpf.csproj", "{BC6FBE91-20E4-4BDF-A11A-93C5731D6695}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorklistExplorer.Core.Tests", "tools\WorklistExplorer\tests\WorklistExplorer.Core.Tests\WorklistExplorer.Core.Tests.csproj", "{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -98,6 +100,10 @@ Global
 		{BC6FBE91-20E4-4BDF-A11A-93C5731D6695}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BC6FBE91-20E4-4BDF-A11A-93C5731D6695}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BC6FBE91-20E4-4BDF-A11A-93C5731D6695}.Release|Any CPU.Build.0 = Release|Any CPU
+		{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -112,5 +118,6 @@ Global
 		{67026D5A-95D7-4307-8467-C9F2AAF20971} = {E2297B0F-4500-496E-A2C3-BE0DD4B110B7}
 		{31985545-E1D3-4792-87F2-212E374E9463} = {E2297B0F-4500-496E-A2C3-BE0DD4B110B7}
 		{BC6FBE91-20E4-4BDF-A11A-93C5731D6695} = {E2297B0F-4500-496E-A2C3-BE0DD4B110B7}
+		{110FE3E0-8A14-4CE4-AD9E-E2A43D17AF52} = {E2297B0F-4500-496E-A2C3-BE0DD4B110B7}
 	EndGlobalSection
 EndGlobal

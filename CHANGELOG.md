@@ -18,6 +18,44 @@ dates changed nothing: the identifier was excluding the patient before the date 
 mattered. The boxes now match on part of what was typed, and anything wildcarded by hand is
 left exactly as typed, because the command line documents wildcards and people use them.
 
+**The worklist explorer now keeps its own settings and writes a log worth watching.** Two
+things it could not do: it could only take its servers from the PDF to DICOM application's
+configuration, which a workstation being used to diagnose a worklist often does not have, and
+its log deliberately held no rows, which meant it could say how many came back and not whether
+the examination somebody was looking for was among them.
+
+`WorklistExplorer.settings.json` now sits beside the executable. The window saves the server
+list, the dates, the page size and the ceiling to it, and opens with them next time; the
+console takes `--save-settings` and uses them when nothing more specific is asked for. Saved
+servers win over importing, because re-importing on top of them would quietly put back a
+modality filter somebody had cleared, which is the thing this tool exists to expose. The
+application's configuration is still read only and still one button away.
+
+`WorklistExplorer.log` sits in the same folder: plain text, one fixed name so a tail viewer
+such as BareTail can follow it, appended across runs with a banner between them, every line
+timestamped under a fixed kind, and **one line per returned row**. That makes the file hold
+patient identifiable data, which its own header states in capitals; it can be turned down to
+the questions, the counts and the statuses, and it rolls over at 20 MB keeping one previous
+file.
+
+Both files land beside the program so that copying one folder to a workstation takes
+everything with it. A folder that cannot be written to falls back to the per user application
+data folder and says so on screen, rather than failing at the moment somebody presses Save.
+
+Two defects were found by running the tool rather than by reading it, which is the only
+reason they are not still there. `--save-settings` did nothing at all when combined with
+`--echo`, because the echo branch returned before the settings were written, and the first
+thing anybody runs was therefore also unlogged. And "beside the program" was resolved from
+the process path, which is the dotnet host when the tool is started as
+`dotnet WorklistExplorer.Cli.dll`: the settings file and the log were written into the .NET
+installation directory. On a workstation that would be Program Files, where the write fails
+and the fallback takes over, so the files would have appeared in neither place anybody looked.
+
+Twenty seven tests cover the two files, in a test project of its own, because this is
+persistence code whose failures are silent: a settings file that comes back empty looks
+exactly like somebody's configuration having been thrown away, and a log missing its rows
+looks exactly like a worklist with nothing in it.
+
 **The one click build now builds the tools as well.** `BUILD.bat` passes a new `-Tools`
 switch to `build.ps1`, so a double click produces the worklist explorer, its console front
 end, the test worklist server and the HL7 test receiver as self contained executables beside

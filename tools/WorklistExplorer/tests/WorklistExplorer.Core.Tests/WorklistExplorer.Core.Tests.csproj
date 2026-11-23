@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests for the explorer's own library. They exist because this tool writes files, and the
+    two things it writes are the two things nobody would notice going wrong: a settings file
+    that silently comes back empty, and a log that silently leaves out the rows it was asked
+    to record. Neither is something the window can be trusted to reveal, since the window
+    cannot run on a build agent at all.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>WorklistExplorer.Core.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WorklistExplorer.Core\WorklistExplorer.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -27,8 +27,9 @@ produces `publish\WorklistExplorer.exe` (window) and `publish\WorklistExplorer.C
 ## Console examples
 
 ```
+WorklistExplorer.Cli --host 10.0.0.5 --port 104 --called WORKLIST --calling PDF2DCM --save-settings --echo
+WorklistExplorer.Cli --out all.csv          (uses the saved servers when there are any)
 WorklistExplorer.Cli --list
-WorklistExplorer.Cli --out all.csv
 WorklistExplorer.Cli --clear-filters --out plain.csv
 WorklistExplorer.Cli --date range --from 2025-12-01 --to 2025-12-31 --clear-filters --raw D:\secure\raw
 WorklistExplorer.Cli --host 10.0.0.5 --port 104 --called WORKLIST --calling PDF2DCM --echo
@@ -52,9 +53,37 @@ Success final status, or the ceiling was reached.
 * **Discards.** A pending response is discarded only when it carries no dataset or its
   dataset cannot be read; each discard is reported with its reason and response number.
   A response without a step sequence is kept as a row with empty step fields and a remark.
-* **Logs.** The diagnostic report contains no patient data and is appended to
-  `%LOCALAPPDATA%\WorklistExplorer\logs`. Patient data is only written to CSV files you
-  export and to the raw folder you choose.
+* **Its own settings, beside the program.** `WorklistExplorer.settings.json` sits in the
+  folder the executable is in. It holds the servers, the date mode, the page size and the
+  ceiling, and it is written only when you press *Save settings* or pass `--save-settings`.
+  The window opens with those servers when the file has any, and falls back to importing the
+  PDF to DICOM configuration when it has none, which is the first run. Saved servers win on
+  purpose: re-importing on top of them would quietly put back a modality filter you had
+  cleared, which is the thing this tool exists to expose.
+
+  Copy the folder to a workstation and everything travels with it. If the folder cannot be
+  written to, Program Files being the usual reason, the per user application data folder is
+  used instead and the tool says so on screen rather than failing when you press Save.
+
+* **One log, beside the program, meant to be tailed.** `WorklistExplorer.log` in that same
+  folder, plain text, appended across runs with a banner between them, and a fixed name so
+  BareTail or any other tail viewer can follow one path. Every line carries a timestamp and
+  one of a few fixed kinds, so highlighting can be set up once:
+
+  ```
+  2026-11-23 02:40:38.294  ECHO     Teste: C-ECHO to TESTWL@10.0.0.5:104 answered Success
+  2026-11-23 02:40:45.880  ASK      Console query against 1 server(s); dates any date; ceiling 1,000,000
+  2026-11-23 02:40:46.018  ROW      Teste | P0000042 | GONÇALVES^JOÃO MIGUEL | 19700903 | M | ACC000042 | 20251204 | 091500 | OT | CT1 | Relatório de Consulta | 1.2.3.4 | 42
+  ```
+
+  **Every returned row is written, so this file holds patient identifiable data**, and its own
+  header says so. That is the point: a log of counts cannot answer "is the examination from
+  last December in there". Untick *Log every entry*, or pass `--no-row-log`, to keep the
+  questions, the counts and the statuses only, which is the version that can be sent to
+  somebody else. The file rolls over at 20 MB and exactly one previous file is kept.
+
+  Filtering in a tail viewer: match `  ROW ` with the two leading spaces. The header line
+  explains the ROW columns and therefore contains the word on its own.
 
 ## How this differs from the application's own worklist query
 
