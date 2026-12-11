@@ -20,6 +20,7 @@
 9a. [The ImageSharp advisories](#9a-the-imagesharp-advisories)
 9b. [Closing the application](#9b-closing-the-application)
 9c. [Memory](#9c-memory)
+9d. [The framework's support state](#9d-the-frameworks-support-state)
 10. [Configuration](#10-configuration)
 10a. [Carrying settings between workstations](#10a-carrying-settings-between-workstations)
 11. [Logging and audit](#11-logging-and-audit)
@@ -308,7 +309,7 @@ between the two validators by reading the SOP Class the object declares.
 
 ### Decoding
 
-Decoding uses **SixLabors.ImageSharp 2.1.11**, which handles JPEG, PNG, TIFF, BMP, GIF,
+Decoding uses **SixLabors.ImageSharp 2.1.13**, which handles JPEG, PNG, TIFF, BMP, GIF,
 WebP, TGA and PBM.
 
 Two things about that choice are deliberate:
@@ -1255,6 +1256,53 @@ validation lists were suspected of growing across conversions; both are cleared 
 of every run. Nothing was changed on either count.
 
 ---
+
+## 9d. The framework's support state
+
+**.NET 8 reached end of life on 10 November 2026.** Microsoft's own release metadata records
+the 8.0 channel as `eol` with 8.0.34 as its final runtime. Every project here targets
+`net8.0` or `net8.0-windows`.
+
+That matters more for this product than for most, because **every executable is published
+self contained**: a copy of the runtime is inside each one, running on a hospital
+workstation. A runtime inside a single file executable is not patched by updating the
+machine, by Windows Update, or by anything a hospital's IT department can do. The only way a
+.NET security fix reaches a site is a rebuild and a redistribution.
+
+So from November 2026 onwards, a new vulnerability in the .NET 8 runtime will never be fixed
+in what a site is running, whatever this repository does.
+
+### What is and is not exposed today
+
+| | |
+|---|---|
+| **Known unpatched .NET vulnerability shipping today** | None. A self contained publish takes the newest patch of its channel, and 8.0.34 is the last that will ever be issued for 8.0, so a build made today carries every 8.0 fix that exists |
+| **Future .NET vulnerabilities** | Will not be fixed for 8.0. That is the whole of the problem |
+| **ASP.NET Core advisories** | Do not apply. There is no ASP.NET Core dependency, direct or transitive, no `HttpListener`, no Kestrel, no HTTP server of any kind. The HL7 commissioning receiver is raw TCP in a tool that is never shipped |
+| **Package advisories** | Five, all against ImageSharp, analysed in section 9a. Re-checked on 2026-12-11: still five, none new, and the four "not reachable" answers still hold. Verified by searching the whole solution for `HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile`; none appears anywhere |
+
+### The fix, and why it is not a one line change
+
+Moving to **.NET 10**, the current long term support release, supported until 14 November
+2028. It is not a version bump:
+
+- It changes the runtime embedded in every installer on every architecture, so the product
+  needs a test pass on real Windows, including the ARM64 machine.
+- WPF, fo-dicom, ImageSharp, PDFtoImage, PdfPig and Serilog all support it, but that is a
+  claim to verify by building, not to assume.
+- The sandbox used for most of this work has only the 8.0 SDK, so a .NET 10 build can be
+  proved only by continuous integration, which does install 10.0.x.
+
+### How this stops being invisible
+
+`build/validate-framework-support.py` reads the target frameworks out of the project files
+and compares them with the support dates, which are copied from Microsoft's release metadata
+with the date they were read. It runs in continuous integration and sits in the list every
+contributor runs before pushing. While the channel is acknowledged in that file it prints a
+loud warning and lets the build pass, because halting all work is not a proportionate
+response to a decision that takes weeks to carry out. **After the review date in that file it
+fails the build.** The deadline is in the repository rather than in somebody's memory, which
+is exactly what was missing for the month after 10 November 2026.
 
 ## 10. Configuration
 

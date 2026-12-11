@@ -87,6 +87,14 @@ jobs:
         # the feature configured. This shipped once; it does not get to ship twice.
         run: python3 build/validate-viewmodel-commands.py
 
+      - name: Check that the target frameworks still get security fixes
+        # Every executable here is self contained, so the runtime inside it cannot be
+        # patched on the workstation. Nothing else in this workflow notices a channel going
+        # out of support: the compiler, the tests and the NuGet audit are all silent about
+        # it, which is how a month passed after .NET 8's end of life with every check green.
+        run: python3 build/validate-framework-support.py
+        shell: bash
+
       - name: Validate the PowerShell count reads
         # Windows PowerShell under Set-StrictMode will not read .Count from a single
         # object, and a pipeline that emits one result assigns one object. PowerShell 7,

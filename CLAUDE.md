@@ -39,6 +39,7 @@ python3 build/validate-xaml-bindings.py            # two way bindings to read on
 python3 build/validate-viewmodel-commands.py       # unguarded RaiseCanExecuteChanged
 python3 build/validate-installer-script.py         # installer sources and flags
 python3 build/validate-powershell-strict.py        # .Count on something that is not a collection
+python3 build/validate-framework-support.py        # a target framework that no longer gets security fixes
 bash build/verify-against-dcmtk.sh                 # 94 interoperability checks, needs DCMTK
 bash build/verify-hl7-interop.sh                   # 50 HL7 checks, needs python3 only
 ```

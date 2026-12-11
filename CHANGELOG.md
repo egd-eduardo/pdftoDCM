@@ -18,6 +18,54 @@ dates changed nothing: the identifier was excluding the patient before the date 
 mattered. The boxes now match on part of what was typed, and anything wildcarded by hand is
 left exactly as typed, because the command line documents wildcards and people use them.
 
+**A security review of the dependencies and the framework, and the one real finding.** Asked
+for after the .NET and ASP.NET advisories in the news. The dependencies came out clean and
+the framework did not.
+
+**ASP.NET Core does not apply at all.** There is no such dependency, direct or transitive, no
+`HttpListener`, no Kestrel and no HTTP server anywhere in the product. The only listener in
+the repository is the HL7 commissioning receiver, which is raw TCP in a tool that is on the
+forbidden list and never ships.
+
+**The package audit still finds exactly five advisories, all against ImageSharp, all already
+suppressed by URL with the reasoning beside them.** Nothing new has appeared, and the four
+"not reachable" answers were re-verified against today's source rather than taken on trust:
+`HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile` appear nowhere
+in the solution. The fifth is still a slow decode of a file the operator chose on their own
+workstation. No change needed, and section 9a still describes the position correctly.
+
+**.NET 8 reached end of life on 10 November 2026, and that is the finding.** Microsoft's
+release metadata records the 8.0 channel as `eol` with 8.0.34 as its final runtime. Every
+project here targets it, and every executable is published self contained, so a copy of that
+runtime is inside each installer and running on hospital workstations where nothing the site
+can do will ever patch it. A build made today carries every 8.0 fix that exists, because a
+self contained publish takes the newest patch and 8.0.34 is the last there will be; from now
+on, any new .NET vulnerability stays unfixed in what sites are running.
+
+Nothing in this repository noticed. The compiler, 723 tests, four validators, the DCMTK
+checks and the NuGet audit were all green through the month after the support date, because
+none of them knows what a support date is. `build/validate-framework-support.py` now reads
+the target frameworks out of the project files and compares them with the channel dates,
+copied from Microsoft's own metadata with the day they were read. It runs in continuous
+integration and is in the list to run before pushing. While the channel is acknowledged in
+that file it warns loudly and lets the build pass, since stopping all work is not a
+proportionate answer to a decision that takes weeks; **after the review date in that file it
+fails the build**, which puts the deadline in the repository instead of in somebody's memory.
+
+`TargetLatestRuntimePatch` is now stated explicitly rather than inherited. It was already the
+default for a self contained publish, so it changes nothing today, but the patch level of a
+runtime nobody can update afterwards is worth deciding in writing.
+
+The fix itself, moving to .NET 10 and its support until November 2028, is a platform change
+for clinical software rather than a version bump: it alters the runtime in every installer on
+every architecture and obliges a test pass on real Windows including ARM64, and the sandbox
+most of this work happens in has only the 8.0 SDK, so only continuous integration can prove
+such a build. It is section 9d of the technical documentation, and it is the author's
+decision rather than a change to slip in.
+
+Also corrected while checking: the technical documentation said ImageSharp 2.1.11 where the
+product uses 2.1.13.
+
 **The worklist explorer now keeps its own settings and writes a log worth watching.** Two
 things it could not do: it could only take its servers from the PDF to DICOM application's
 configuration, which a workstation being used to diagnose a worklist often does not have, and
