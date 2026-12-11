@@ -86,7 +86,21 @@ fi
 step "Building the command line front end"
 
 dotnet build "$REPO_ROOT/src/PdfToDicom.Cli/PdfToDicom.Cli.csproj" -c Release --nologo -v q >/dev/null
-CLI="$REPO_ROOT/src/PdfToDicom.Cli/bin/Release/net8.0/pdftodicom.dll"
+# The target framework comes from the project rather than being written here.
+#
+# This line held net8.0 literally, and the move to .NET 10 turned it into a red build that
+# said "the command line front end was not produced", which is a misleading way to learn
+# that a path is stale: the front end had been produced, one directory along. Reading it
+# from the project file means the next retarget needs no edit here at all.
+FRAMEWORK="$(sed -n 's:.*<TargetFramework>\(.*\)</TargetFramework>.*:\1:p' \
+    "$REPO_ROOT/src/PdfToDicom.Cli/PdfToDicom.Cli.csproj" | head -1)"
+
+if [[ -z "$FRAMEWORK" ]]; then
+    echo "Could not read the target framework from PdfToDicom.Cli.csproj." >&2
+    exit 1
+fi
+
+CLI="$REPO_ROOT/src/PdfToDicom.Cli/bin/Release/$FRAMEWORK/pdftodicom.dll"
 
 if [[ -f "$CLI" ]]; then
     pass "the command line front end built successfully"

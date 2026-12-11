@@ -27,6 +27,16 @@ THE DATES are from Microsoft's own release metadata, not from memory:
 read on 2026-12-11. They are copied here rather than fetched, so the check works on a build
 machine with no internet and gives the same answer twice.
 
+IT ALSO CATCHES A FRAMEWORK WRITTEN INTO A PATH. Two verification scripts held a build
+output path with the old framework spelled out in it, so the move to .NET 10 turned them
+into a red build reporting "the command line front end was not produced": it had been
+produced, one directory along. Same rot, same cure, and the check that knows which
+frameworks are in use is the one that can see it.
+
+This paragraph deliberately describes that path instead of quoting it. The scan has no
+exception for this file, so a literal example here would be a finding, and a check that
+skips its own source is a check nobody can trust about its own source.
+
 Usage:  python3 build/validate-framework-support.py [repository-root]
 Exit:   0 when every target framework is supported, or acknowledged and not yet due.
         1 when one is out of support and past its review date, or is unknown.
@@ -91,6 +101,39 @@ def frameworks(root: Path) -> dict[str, list[str]]:
     return found
 
 
+LITERAL_IN_PATH = re.compile(r"(?:bin|obj)[\\/](?:Release|Debug)[\\/](net\d+\.\d+(?:-[a-z0-9.]+)?)")
+
+# Files worth scanning for a build output path with a framework written into it. Scripts
+# and workflows only: a document naming an old framework is wrong but harmless, while a
+# script naming one fails the build in a way that reads as something else entirely.
+SCANNED = ("*.sh", "*.ps1", "*.bat", "*.cmd", "*.yml", "*.yaml", "*.py", "*.iss")
+
+
+def stale_paths(root: Path, in_use: set[str]) -> list[str]:
+    """Build output paths naming a framework no project targets."""
+    found: list[str] = []
+
+    for pattern in SCANNED:
+        for script in sorted(root.rglob(pattern)):
+            if any(part in {"bin", "obj", ".git"} for part in script.parts):
+                continue
+
+            try:
+                text = script.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+
+            for line, content in enumerate(text.splitlines(), start=1):
+                for match in LITERAL_IN_PATH.finditer(content):
+                    if match.group(1) not in in_use:
+                        found.append(
+                            f"{script.relative_to(root)}:{line} names {match.group(1)} "
+                            "in a build output path, and no project targets it"
+                        )
+
+    return found
+
+
 def main() -> int:
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     today = dt.date.today()
@@ -100,6 +143,7 @@ def main() -> int:
         print("No project files were found, so no target framework could be checked.", file=sys.stderr)
         return 1
 
+    stale = stale_paths(root, set(used))
     unknown: list[str] = []
     overdue: list[str] = []
     warned: list[str] = []
@@ -145,6 +189,20 @@ def main() -> int:
     for line in warned:
         print(f"    WARNING  {line}")
 
+    if stale:
+        print()
+        print("A script points at build output for a framework nothing targets:", file=sys.stderr)
+
+        for line in stale:
+            print(f"    {line}", file=sys.stderr)
+
+        print(
+            "\nRead the framework from the project file instead of writing it down, as "
+            "build/verify-against-dcmtk.sh does. A path like this does not fail where it is "
+            "wrong: it fails later, saying the thing it was looking for was never built.",
+            file=sys.stderr,
+        )
+
     if unknown or overdue:
         print()
         print("The target frameworks are not acceptable:", file=sys.stderr)
@@ -159,6 +217,9 @@ def main() -> int:
             "with a date it has to be made by.",
             file=sys.stderr,
         )
+        return 1
+
+    if stale:
         return 1
 
     if warned:

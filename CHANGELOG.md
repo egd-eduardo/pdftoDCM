@@ -40,6 +40,19 @@ change wearing the first one's clothes.
 quietly bring a new language version with it. A site installs nothing new: the executables
 were self contained before and still are, with 10.0.x inside them instead of 8.0.34.
 
+**Two verification scripts had the old framework written into a path**, and that is what the
+first continuous integration run of the migration found. `verify-against-dcmtk.sh` and
+`verify-hl7-interop.sh` both pointed at `bin/Release` with `net8.0` spelled out, so the run
+failed reporting "the command line front end was not produced" when it had been produced one
+directory along. Both now read the target framework out of the project file, so the next
+retarget needs no edit there at all.
+
+Worth recording how they were missed. The sweep for stale references filtered out lines
+containing `/bin/` to skip build output, and a path to build output is exactly a line
+containing `/bin/`: the filter hid the only two lines that mattered. The framework check now
+scans scripts and workflows for a build output path naming a framework no project targets,
+which is the same rot in a different disguise, and it was proved by planting one.
+
 **What could and could not be verified here.** The sandbox this work happens in has only the
 8.0 SDK, and by design it can no longer build the repository at all: `dotnet --version` now
 reports that no compatible SDK was found. So the five validators were run and the 723 tests
