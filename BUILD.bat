@@ -48,11 +48,11 @@ for /f "tokens=*" %%v in ('dotnet --version 2^>nul') do set SDKVER=%%v
 if "!SDKVER!"=="" goto :nosdk
 
 echo   .NET SDK      !SDKVER!
-echo !SDKVER! | findstr /b "8. 9. 10." >nul
+echo !SDKVER! | findstr /b "10. 11. 12." >nul
 if errorlevel 1 (
     echo.
-    echo   NOTE: this project targets .NET 8 and version !SDKVER! was found.
-    echo   The build may still work. If it does not, install the .NET 8 SDK.
+    echo   NOTE: this project targets .NET 10 and version !SDKVER! was found.
+    echo   An 8.0 SDK cannot build it at all. Install the .NET 10 SDK.
     echo.
 )
 
@@ -230,9 +230,9 @@ exit /b 1
 echo.
 echo   The .NET SDK was not found on this computer.
 echo.
-echo   Install the .NET 8 SDK, then run this file again:
+echo   Install the .NET 10 SDK, then run this file again:
 echo.
-echo       https://dotnet.microsoft.com/download/dotnet/8.0
+echo       https://dotnet.microsoft.com/download/dotnet/10.0
 echo.
 echo   Choose the SDK, not the Runtime, and pick the installer matching
 echo   this computer: %PROCESSOR_ARCHITECTURE%.

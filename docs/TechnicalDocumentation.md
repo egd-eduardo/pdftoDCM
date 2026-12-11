@@ -20,6 +20,7 @@
 9a. [The ImageSharp advisories](#9a-the-imagesharp-advisories)
 9b. [Closing the application](#9b-closing-the-application)
 9c. [Memory](#9c-memory)
+9d. [The framework's support state](#9d-the-frameworks-support-state)
 10. [Configuration](#10-configuration)
 10a. [Carrying settings between workstations](#10a-carrying-settings-between-workstations)
 11. [Logging and audit](#11-logging-and-audit)
@@ -54,7 +55,7 @@ Three layers, with dependencies pointing in one direction only.
 ```
 ┌──────────────────────────┐   ┌──────────────────────────┐
 │   PdfToDicom.App (WPF)   │   │   PdfToDicom.Cli         │
-│   net8.0-windows         │   │   net8.0                 │
+│   net10.0-windows        │   │   net10.0                │
 │   Views, ViewModels,     │   │   Argument parsing and   │
 │   themes, localization   │   │   console output         │
 └────────────┬─────────────┘   └────────────┬─────────────┘
@@ -63,7 +64,7 @@ Three layers, with dependencies pointing in one direction only.
                              ▼
              ┌───────────────────────────────┐
              │      PdfToDicom.Core          │
-             │      net8.0                   │
+             │      net10.0                  │
              ├───────────────────────────────┤
              │ Services   workflow, wiring   │
              │ Dicom      object building    │
@@ -82,7 +83,7 @@ Three layers, with dependencies pointing in one direction only.
              └───────────────────────────────┘
 ```
 
-**Core contains no presentation code and targets plain `net8.0`, not `net8.0-windows`.**
+**Core contains no presentation code and targets plain `net10.0`, not `net10.0-windows`.**
 The product ships for Windows only, in its three architectures. Keeping Core free of a
 Windows target is a build time decision rather than a product one: it is what allows the
 business logic, DICOM construction and networking to be unit tested and exercised on a CI
@@ -111,7 +112,7 @@ pdftoDCM/
 ├── global.json                      SDK version, permissive roll-forward
 │
 ├── src/
-│   ├── PdfToDicom.Core/             All logic. net8.0
+│   ├── PdfToDicom.Core/             All logic. net10.0
 │   │   ├── Abstractions/            The interfaces listed above
 │   │   ├── Models/                  Plain data carriers
 │   │   ├── Configuration/           AppConfiguration, PacsDestination, JSON store
@@ -127,7 +128,7 @@ pdftoDCM/
 │   │   ├── Localization/            Localizer + embedded en-US.json, pt-PT.json
 │   │   └── Services/                ConversionWorkflowService, ApplicationServices
 │   │
-│   ├── PdfToDicom.App/              WPF desktop application. net8.0-windows
+│   ├── PdfToDicom.App/              WPF desktop application. net10.0-windows
 │   │   ├── Views/                   MainWindow, Settings, Worklist, TagViewer, LogViewer
 │   │   ├── ViewModels/              MVVM view models
 │   │   ├── Infrastructure/          ObservableObject, commands, theming, localization
@@ -308,7 +309,7 @@ between the two validators by reading the SOP Class the object declares.
 
 ### Decoding
 
-Decoding uses **SixLabors.ImageSharp 2.1.11**, which handles JPEG, PNG, TIFF, BMP, GIF,
+Decoding uses **SixLabors.ImageSharp 2.1.13**, which handles JPEG, PNG, TIFF, BMP, GIF,
 WebP, TGA and PBM.
 
 Two things about that choice are deliberate:
@@ -821,9 +822,16 @@ Three properties make it safe to run against a live worklist:
   a client, and the whole network surface is two files.
 - **It never writes to the configuration** it imports, which is this application's own
   `config.json`.
-- **It keeps patient data out of its own log.** The diagnostic log holds the question, the
-  counts and the statuses; patient data goes only to a CSV or a raw folder somebody asked
-  for.
+- **Its own files sit beside it**, not under a profile folder: `WorklistExplorer.settings.json`
+  holds the servers it was told about, and `WorklistExplorer.log` is a plain text log with one
+  line per returned row, meant to be followed in a tail viewer while a query runs. A folder
+  that cannot be written to, Program Files being the usual reason, falls back to the per user
+  application data folder and says so.
+- **That log holds patient identifiable data**, deliberately, and its own header says so. A
+  log of counts cannot answer "is the examination from last December in there", which is the
+  question the tool exists for. It can be turned down to the questions, the counts and the
+  statuses, which is the version that can be sent to somebody else, and it rolls over at
+  20 MB keeping one previous file.
 
 **It references none of this application's projects**, deliberately. A tool that shared
 `PdfToDicom.Core` would inherit the same query builder and the same reading of a response,
@@ -1249,6 +1257,63 @@ of every run. Nothing was changed on either count.
 
 ---
 
+## 9d. The framework's support state
+
+**The product targets .NET 10**, the long term support channel, supported until 14 November
+2028. It moved there from .NET 8 on 11 December 2026, a month after .NET 8 stopped receiving
+security fixes.
+
+### Why this matters more here than elsewhere
+
+Every executable is published **self contained**: a copy of the runtime is inside each one,
+running on a hospital workstation. A runtime inside a single file executable is not patched
+by Windows Update, by a site's IT department, or by anything other than a rebuild and a
+redistribution. So the support state of the channel this product targets is the support
+state of what a site is running, and nothing a hospital does can change it.
+
+.NET 8 reached end of life on 10 November 2026, with 8.0.34 as its final runtime. Builds
+made in that month carried every 8.0 fix that would ever exist, because a self contained
+publish takes the newest patch of its channel; what they could not carry was anything found
+afterwards.
+
+### What the migration changed, and what it did not
+
+| | |
+|---|---|
+| Target frameworks | `net8.0` and `net8.0-windows` became `net10.0` and `net10.0-windows`, in all fifteen projects |
+| `global.json` | SDK floor 8.0.100 to 10.0.100. An 8.0 SDK can no longer build this at all, which is the honest state rather than a hardship |
+| `Microsoft.Extensions.Logging.Abstractions` | 8.0.2 to 10.0.16, the same channel as the runtime. No advisory stood against 8.0.2; staying on an out of support line was the same mistake one layer down |
+| Continuous integration | One SDK, 10.0.x, instead of 8.0.x and 10.0.x. The 8.0 entry was removed rather than left as a spare, since it cannot build a `net10.0` project and would only hide which SDK was in use |
+| The code | Nothing. No source change was needed, and `LangVersion` stays at 12.0 so the migration did not quietly bring a new language version with it |
+| What a site installs | Nothing new. The executables were already self contained and still are; the runtime inside them is now 10.0.x |
+
+### What is and is not exposed
+
+| | |
+|---|---|
+| **.NET** | In support until November 2028. Patches arrive by rebuilding, as they always did |
+| **ASP.NET Core advisories** | Do not apply. There is no ASP.NET Core dependency, direct or transitive, no `HttpListener`, no Kestrel, no HTTP server of any kind. The only listener in the repository is the HL7 commissioning receiver, raw TCP in a tool that never ships |
+| **Package advisories** | Five, all against ImageSharp, analysed in section 9a. Re-checked on 11 December 2026: still five, none new, and the four "not reachable" answers still hold, verified by searching the whole solution for `HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile`, none of which appears anywhere |
+
+### How this stops being invisible
+
+`build/validate-framework-support.py` reads the target frameworks out of the project files
+and compares them with the channel support dates, copied from Microsoft's own release
+metadata with the day they were read rather than fetched, so it answers the same way twice
+and works on a machine with no internet. It runs in continuous integration and sits in the
+list every contributor runs before pushing.
+
+Nothing else in this repository knows what a support date is. A compiler, 723 tests, five
+validators, 94 DICOM interoperability checks and a NuGet audit were all green through the
+month after 10 November 2026, because none of them was ever asked the question. That is the
+gap the check closes, and it is why the check remains after the migration rather than being
+deleted along with the problem.
+
+Its `ACKNOWLEDGED` list buys time with a deadline attached: a channel listed there warns
+loudly until its review date and fails the build after it. The list is empty today. It is
+kept because a check that can only fail is a check somebody deletes the first time a
+migration cannot be done the same afternoon.
+
 ## 10. Configuration
 
 JSON, at `%APPDATA%\PdfToDicom\config.json` (`~/.config/PdfToDicom/` on macOS and Linux).
@@ -1382,9 +1447,10 @@ shipping none.
 
 ### Prerequisites
 
-- **.NET 8 SDK**, or any later one. `global.json` sets `rollForward: latestMajor`, so a
-  machine with only the .NET 9 or .NET 10 SDK builds the solution without complaint.
-- **The .NET 8 runtime**, to run the tests on the runtime the projects actually target.
+- **.NET 10 SDK**, or any later one. `global.json` sets `rollForward: latestMajor`, so a
+  machine with a newer SDK builds the solution without complaint. An 8.0 SDK no longer
+  builds it at all.
+- **The .NET 10 runtime**, to run the tests on the runtime the projects actually target.
   It is not required: `RollForward` is `LatestMajor`, so on a machine without it the test
   host runs on the newest installed runtime instead, and both build scripts say so when
   that happens. Installing it is what makes a local run like for like with CI.
@@ -1426,9 +1492,9 @@ build/build.sh clean
 This produces the Windows executables. It cannot produce the installer.
 
 > **Building and running are separate problems**, and this is the one that catches people
-> out. An SDK carries its own reference assemblies, so any recent SDK compiles a `net8.0`
-> project. Starting one needs the .NET 8 runtime specifically, and the test host is itself
-> a `net8.0` application. A machine with only the current SDK therefore built the whole
+> out. An SDK carries its own reference assemblies, so any recent SDK compiles a `net10.0`
+> project. Starting one needs the .NET 10 runtime specifically, and the test host is itself
+> a `net10.0` application. A machine with only a newer SDK therefore built the whole
 > solution and then failed to start a single test, reporting
 > `You must install or update .NET to run this application` against `testhost.dll` without
 > saying which of the two was missing. `RollForward` resolves it.
@@ -1798,7 +1864,7 @@ signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
     /f certificate.pfx /p $password artifacts\win-x64\app\PdfToDicom.exe
 .\build\build.ps1 -Task package -Runtimes win-x64
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-    /f certificate.pfx /p $password artifacts\PdfToDicom-Setup-4.0.0-x64.exe
+    /f certificate.pfx /p $password artifacts\PdfToDicom-Setup-4.0.1-x64.exe
 ```
 
 ---

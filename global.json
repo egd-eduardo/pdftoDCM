@@ -1,7 +1,7 @@
 {
-  "//": "rollForward is deliberately permissive so the solution builds on whatever recent .NET SDK a developer has installed on Windows, macOS or Linux.",
+  "//": "10.0 is the long term support channel, in support until November 2028; 8.0 went out of support on 10 November 2026 and a self contained publish cannot be patched afterwards. rollForward stays permissive so the solution builds on whatever recent SDK a developer has on Windows, macOS or Linux, but an 8.0 SDK can no longer build it at all.",
   "sdk": {
-    "version": "8.0.100",
+    "version": "10.0.100",
     "rollForward": "latestMajor",
     "allowPrerelease": false
   }

@@ -5,12 +5,12 @@
     presentation technology: configuration, validation, DICOM object creation,
     DICOM networking, PDF inspection, logging and localization.
 
-    It deliberately targets plain net8.0 (not net8.0-windows) so that the same
+    It deliberately targets plain net10.0 (not net10.0-windows) so that the same
     logic can be exercised by the cross platform command line tool and by the
     automated test suite on a developer's macOS or Linux machine.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>PdfToDicom.Core</RootNamespace>
     <AssemblyName>PdfToDicom.Core</AssemblyName>
   </PropertyGroup>
@@ -109,7 +109,7 @@
     <!-- Serilog: structured logging with rolling file sinks. -->
     <PackageReference Include="Serilog" Version="4.2.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

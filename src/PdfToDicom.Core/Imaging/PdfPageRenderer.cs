@@ -31,7 +31,7 @@ public sealed class PdfPageRenderer : IPdfPageRenderer
     // ------------------------------------------------------------------ CA1416
     //
     // PDFtoImage declares its entry points as supported on Android 31+, Linux, macOS and
-    // Windows. This assembly targets plain net8.0, which also admits browser, iOS and
+    // Windows. This assembly targets plain net10.0, which also admits browser, iOS and
     // tvOS, so the analyzer correctly observes that these call sites are "reachable on all
     // platforms" and cannot prove they are not reached on one of those three.
     //

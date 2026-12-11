@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -22,8 +23,11 @@ namespace WorklistExplorer.Wpf;
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<QueryTarget> _servers = new();
-    private readonly DiagnosticLog _log = new();
     private readonly Dictionary<QueryTarget, (string Modality, string Station)> _importedFilters = new();
+
+    private readonly LocalSettings _settings;
+    private readonly string _settingsPath;
+    private readonly DiagnosticLog _log;
 
     /// <summary>Everything fetched by the last query, in arrival order. Never filtered.</summary>
     private List<WorklistRow> _all = new();
@@ -41,7 +45,18 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ServersGrid.ItemsSource = _servers;
-        LogPathText.Text = $"Also written to {_log.FilePath} (no patient data in this log).";
+
+        // The tool's own settings first, because they decide whether the log writes rows and
+        // therefore what its header has to warn about.
+        var loaded = LocalSettings.Load();
+        _settings = loaded.Settings;
+        _settingsPath = loaded.Path;
+        _log = new DiagnosticLog(Path.GetDirectoryName(_settingsPath), _settings.LogEveryEntry);
+
+        LogRowsBox.IsChecked = _settings.LogEveryEntry;
+        ShowToolPaths();
+        AppendDiagnostics(loaded.Note);
+        _log.Line("NOTE", loaded.Note);
 
         foreach (var c in WorklistRow.Columns)
         {
@@ -53,10 +68,157 @@ public partial class MainWindow : Window
             });
         }
 
+        ApplySettingsToWindow();
+
         ConfigPathBox.Text = ConfigurationReader.DefaultPath();
-        if (File.Exists(ConfigPathBox.Text)) LoadConfig(ConfigPathBox.Text);
-        else ConfigNotes.Text = $"No configuration at {ConfigPathBox.Text}. Browse to a copy or add a server by hand.";
+
+        // Saved servers win over importing. Somebody who saved a list here has said what they
+        // want asked; re-importing on top of it would quietly put back the modality filter
+        // they cleared, which is the very thing this tool exists to expose. The application's
+        // configuration is still one button away, and on a machine with no saved settings it
+        // is still loaded automatically, because that is the first run.
+        if (_servers.Count > 0)
+        {
+            ConfigNotes.Text =
+                $"{_servers.Count} server(s) came from this tool's own settings. " +
+                "Press Load to import from the PDF to DICOM configuration as well.";
+        }
+        else if (File.Exists(ConfigPathBox.Text))
+        {
+            LoadConfig(ConfigPathBox.Text);
+        }
+        else
+        {
+            ConfigNotes.Text =
+                $"No settings here yet and no configuration at {ConfigPathBox.Text}. " +
+                "Add a server by hand, then press Save settings.";
+        }
+
         RefreshPage();
+    }
+
+    // ---------- this tool's own settings ----------
+
+    /// <summary>Puts the saved servers and the saved question on screen.</summary>
+    private void ApplySettingsToWindow()
+    {
+        foreach (var old in _servers.Where(s => s.Origin == "saved here").ToList()) _servers.Remove(old);
+        foreach (var saved in _settings.Servers) _servers.Add(saved.ToTarget());
+
+        SelectDateMode(_settings.ResolveDateMode());
+        FromPicker.SelectedDate = _settings.From;
+        ToPicker.SelectedDate = _settings.To;
+        OnDateModeChanged(this, null!);
+
+        _pageSize = _settings.PageSize > 0 ? _settings.PageSize : 500;
+        PageSizeBox.Text = _pageSize.ToString(CultureInfo.InvariantCulture);
+        CeilingBox.Text = (_settings.Ceiling > 0 ? _settings.Ceiling : 1_000_000).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void SelectDateMode(DateMode mode)
+    {
+        foreach (var item in DateModeBox.Items.OfType<ComboBoxItem>())
+        {
+            if (item.Tag as string == mode.ToString())
+            {
+                DateModeBox.SelectedItem = item;
+                return;
+            }
+        }
+    }
+
+    private void ShowToolPaths()
+    {
+        LogPathText.Text =
+            $"Log: {_log.FilePath}  (open it in a tail viewer such as BareTail to watch a query as it runs). " +
+            $"Settings: {_settingsPath}. " +
+            (_log.IncludeRows
+                ? "Every returned row is written to the log, so it holds patient identifiable data."
+                : "Row logging is off, so the log holds the questions, the counts and the statuses only.");
+    }
+
+    private void OnSaveSettings(object sender, RoutedEventArgs e)
+    {
+        ServersGrid.CommitEdit(DataGridEditingUnit.Row, true);
+
+        // Everything on screen, whatever it came from. A server imported from the other
+        // application and then edited here is exactly what somebody wants kept, and the file
+        // it came from is not touched by saving it.
+        _settings.Servers = _servers.Select(SavedServer.From).ToList();
+        _settings.DateMode = SelectedDateMode().ToString();
+        _settings.From = FromPicker.SelectedDate;
+        _settings.To = ToPicker.SelectedDate;
+        _settings.PageSize = _pageSize;
+        _settings.LogEveryEntry = LogRowsBox.IsChecked == true;
+
+        if (int.TryParse(CeilingBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ceiling) && ceiling > 0)
+        {
+            _settings.Ceiling = ceiling;
+        }
+
+        try
+        {
+            _settings.Save(_settingsPath);
+            StatusText.Text = $"{_settings.Servers.Count} server(s) saved to {_settingsPath}.";
+            _log.Line("NOTE", $"Settings saved: {_settings.Servers.Count} server(s) to {_settingsPath}");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"The settings could not be saved: {ex.Message}";
+            _log.Line("ERROR", $"Settings could not be saved to {_settingsPath}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void OnReloadSettings(object sender, RoutedEventArgs e)
+    {
+        var loaded = LocalSettings.Load(Path.GetDirectoryName(_settingsPath));
+
+        _settings.Servers = loaded.Settings.Servers;
+        _settings.DateMode = loaded.Settings.DateMode;
+        _settings.From = loaded.Settings.From;
+        _settings.To = loaded.Settings.To;
+        _settings.PageSize = loaded.Settings.PageSize;
+        _settings.Ceiling = loaded.Settings.Ceiling;
+        _settings.LogEveryEntry = loaded.Settings.LogEveryEntry;
+
+        ApplySettingsToWindow();
+        LogRowsBox.IsChecked = _settings.LogEveryEntry;
+        _log.IncludeRows = _settings.LogEveryEntry;
+        ShowToolPaths();
+
+        StatusText.Text = loaded.Note;
+        AppendDiagnostics(loaded.Note);
+    }
+
+    private void OnOpenToolFolder(object sender, RoutedEventArgs e)
+    {
+        var folder = Path.GetDirectoryName(_settingsPath);
+
+        if (string.IsNullOrWhiteSpace(folder)) return;
+
+        try
+        {
+            // UseShellExecute, because this asks the shell to open a folder rather than
+            // starting a program: without it the call fails on a folder path.
+            Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"The folder could not be opened: {ex.Message}. It is {folder}";
+        }
+    }
+
+    private void OnLogRowsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_log is null) return;
+
+        _log.IncludeRows = LogRowsBox.IsChecked == true;
+        _settings.LogEveryEntry = _log.IncludeRows;
+        ShowToolPaths();
+
+        _log.Line("NOTE", _log.IncludeRows
+            ? "Row logging turned on: returned rows are written to this file from now on."
+            : "Row logging turned off: counts and statuses only from now on.");
     }
 
     // ---------- configuration ----------
@@ -175,6 +337,7 @@ public partial class MainWindow : Window
         var lines = await Task.WhenAll(ticked.Select(t => WorklistQueryRunner.EchoAsync(t, CancellationToken.None)));
         var text = string.Join(Environment.NewLine, lines);
         AppendDiagnostics(text);
+        _log.Block("ECHO", text);
         StatusText.Text = text.Replace(Environment.NewLine, "  |  ");
     }
 
@@ -234,7 +397,15 @@ public partial class MainWindow : Window
         _cts = new CancellationTokenSource();
         StatusText.Text = $"Querying {ticked.Count} server(s)...";
         AppendDiagnostics($"---- Query started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, {ticked.Count} server(s) ----");
-        if (rawFolder is not null) AppendDiagnostics($"Raw mode ON: datasets with patient identifiable data are being written under {rawFolder}");
+        _log.Line("ASK", $"Query started against {ticked.Count} server(s): " +
+                         string.Join("; ", ticked.Select(s => $"{s.Name} {s.Endpoint}")) +
+                         $"; dates {dates.Describe(DateTime.Today)}; ceiling {ceiling:N0}");
+
+        if (rawFolder is not null)
+        {
+            AppendDiagnostics($"Raw mode ON: datasets with patient identifiable data are being written under {rawFolder}");
+            _log.Line("NOTE", $"Raw mode on, datasets written under {rawFolder}");
+        }
 
         // Progress<T> captures the UI context, so log lines from the network threads land
         // on the dispatcher in order.
@@ -258,7 +429,11 @@ public partial class MainWindow : Window
         {
             var text = r.Report.ToText();
             AppendDiagnostics(text);
-            _log.Write(text);
+            _log.Block("REPORT", text);
+
+            // The rows themselves, one line each, so the log answers "is the examination
+            // from last December in there" rather than only "how many came back".
+            _log.Rows(r.Rows);
 
             var rep = r.Report;
             if (rep.RowsKept == 0 && rep.RowsBeyondCeiling == 0)

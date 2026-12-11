@@ -1,8 +1,8 @@
 # DICOM Conformance Statement
 
 **Product:** PDF to DICOM
-**Version:** 4.0.0
-**Document version:** 1.1
+**Version:** 4.0.1
+**Document version:** 1.2
 **Date:** 2026
 
 ---
@@ -220,12 +220,33 @@ Implicit VR Little Endian is the DICOM default transfer syntax, which PS3.5 requ
 SCP to support, so a single proposed context is sufficient here. The query carries no
 private data elements, which is the case where implicit encoding would be a limitation.
 
-**Match keys sent.** `PatientID` and `PatientName` carry whatever the operator typed into
-the search boxes, with `*` and `?` wildcards passed through unchanged. Inside the
+**Match keys sent.** `PatientID` and `PatientName` carry what the operator typed, wrapped
+for contains matching as `*text*`. Text that already contains `*` or `?` is passed through
+exactly as typed, so an operator or a script that writes its own wildcards keeps control of
+them; the command line front end always passes what it was given, unwrapped. Inside the
 Scheduled Procedure Step Sequence, `Modality` and `ScheduledStationAETitle` carry the
 configured values, and `ScheduledProcedureStepStartDate` carries a single date or a
 `YYYYMMDD-YYYYMMDD` range. Each is sent empty when nothing is configured, which is
 universal matching.
+
+**A patient identifier suppresses the scheduled date key.** When `PatientID` is given, the
+date key is sent empty whatever date range is configured, because a document in an
+operator's hand belongs to an examination that may have been scheduled weeks earlier.
+
+**A second query, only when the first matches nothing.** PS3.4 C.2.2.2 permits an SCP to
+match `PN` case insensitively and requires it of nobody, and no DICOM matching folds
+accents, so a name typed as `goncalves` need not match `GONÇALVES` on a conformant server.
+Where a query carrying name keys returns no matches, the desktop application sends the same
+query once more with `PatientName` and `PatientID` empty, and selects among the responses
+itself, ignoring case and accents. Two consequences worth an administrator's attention: the
+second query is a wider one, limited by the same modality, station and date keys as the
+first; and nothing sent is ever altered to achieve this, so an SCP never receives a
+transliterated name. The values written into the objects produced are the ones the worklist
+supplied, character for character.
+
+**No client side truncation.** Every response is kept. A ceiling of fifty thousand entries
+per query exists to bound memory, and reaching it is reported to the operator and written to
+the log rather than silently shortening the answer.
 
 **Return keys sent.** `PatientBirthDate`, `PatientSex`, `AccessionNumber`,
 `ReferringPhysicianName`, `StudyInstanceUID`, `RequestedProcedureDescription`,

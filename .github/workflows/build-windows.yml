@@ -37,18 +37,15 @@ jobs:
       - name: Set up the .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # Both, and the order matters for why.
+          # One SDK now does both jobs. Everything targets net10.0, so 10.0.x supplies the
+          # runtime the tests execute on, and its NuGet is new enough to honour
+          # NuGetAuditSuppress, which is how the five ImageSharp advisories are suppressed
+          # individually in PdfToDicom.Core.csproj.
           #
-          # 8.0.x supplies the runtime the tests execute on, since everything targets
-          # net8.0. 10.0.x supplies a NuGet new enough to honour NuGetAuditSuppress,
-          # which is how the five ImageSharp advisories are suppressed individually in
-          # PdfToDicom.Core.csproj. NuGet 6.8, which ships with the 8.0 SDK, ignores
-          # that item silently, so on 8.0 alone those five warnings reappear here while
-          # a developer on a current SDK sees none. Same repository, different output,
-          # which is the kind of difference that wastes an afternoon.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          # 8.0.x was listed first for the runtime and is removed rather than left as a
+          # spare: an 8.0 SDK cannot build a net10.0 project at all, so keeping it would
+          # only hide which SDK was in use.
+          dotnet-version: 10.0.x
 
       - name: Restore
         # Restore generates assets for every runtime identifier declared in the project
@@ -86,6 +83,14 @@ jobs:
         # window will not open. It compiles cleanly, and it only shows at a site that has
         # the feature configured. This shipped once; it does not get to ship twice.
         run: python3 build/validate-viewmodel-commands.py
+
+      - name: Check that the target frameworks still get security fixes
+        # Every executable here is self contained, so the runtime inside it cannot be
+        # patched on the workstation. Nothing else in this workflow notices a channel going
+        # out of support: the compiler, the tests and the NuGet audit are all silent about
+        # it, which is how a month passed after .NET 8's end of life with every check green.
+        run: python3 build/validate-framework-support.py
+        shell: bash
 
       - name: Validate the PowerShell count reads
         # Windows PowerShell under Set-StrictMode will not read .Count from a single
@@ -183,18 +188,15 @@ jobs:
       - name: Set up the .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # Both, and the order matters for why.
+          # One SDK now does both jobs. Everything targets net10.0, so 10.0.x supplies the
+          # runtime the tests execute on, and its NuGet is new enough to honour
+          # NuGetAuditSuppress, which is how the five ImageSharp advisories are suppressed
+          # individually in PdfToDicom.Core.csproj.
           #
-          # 8.0.x supplies the runtime the tests execute on, since everything targets
-          # net8.0. 10.0.x supplies a NuGet new enough to honour NuGetAuditSuppress,
-          # which is how the five ImageSharp advisories are suppressed individually in
-          # PdfToDicom.Core.csproj. NuGet 6.8, which ships with the 8.0 SDK, ignores
-          # that item silently, so on 8.0 alone those five warnings reappear here while
-          # a developer on a current SDK sees none. Same repository, different output,
-          # which is the kind of difference that wastes an afternoon.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          # 8.0.x was listed first for the runtime and is removed rather than left as a
+          # spare: an 8.0 SDK cannot build a net10.0 project at all, so keeping it would
+          # only hide which SDK was in use.
+          dotnet-version: 10.0.x
 
       - name: Publish the self contained executables
         # -Cli because this is the build that reaches a site, and the handover package is

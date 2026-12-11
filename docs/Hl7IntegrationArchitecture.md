@@ -85,9 +85,9 @@ Measured from the repository rather than described from memory.
 
 | Part | What it is | Size |
 |---|---|---|
-| `PdfToDicom.Core` | `net8.0` class library. All domain logic. No Windows coupling: three folder lookups aside, it runs unchanged on Linux, which is how the tests and the DCMTK interoperability checks execute in CI. | ~11 700 lines |
-| `PdfToDicom.App` | `net8.0-windows`, WPF, MVVM without a toolkit. Cannot be built on Linux or macOS. | ~7 300 lines |
-| `PdfToDicom.Cli` | `net8.0` console front end over the same Core. | ~1 800 lines |
+| `PdfToDicom.Core` | `net10.0` class library. All domain logic. No Windows coupling: three folder lookups aside, it runs unchanged on Linux, which is how the tests and the DCMTK interoperability checks execute in CI. | ~11 700 lines |
+| `PdfToDicom.App` | `net10.0-windows`, WPF, MVVM without a toolkit. Cannot be built on Linux or macOS. | ~7 300 lines |
+| `PdfToDicom.Cli` | `net10.0` console front end over the same Core. | ~1 800 lines |
 | `PdfToDicom.Core.Tests` | xUnit, 291 tests, all against Core. | |
 | `tools/PdfToDicom.TestWorklistServer` | A test server that must never reach a customer, excluded by name from the handover package. | |
 

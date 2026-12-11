@@ -9,8 +9,10 @@ double click.
 
 ## The short version
 
-1. Install the **.NET 8 SDK**, or any later one, from
-   [dotnet.microsoft.com/download/dotnet/8.0](https://dotnet.microsoft.com/download/dotnet/8.0).
+1. Install the **.NET 10 SDK**, or any later one, from
+   [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0).
+   An 8.0 SDK will not build this any more: .NET 8 went out of support on 10 November 2026
+   and the product moved to the 10.0 long term support channel.
    Choose the **SDK**, not the Runtime, matching your computer's architecture. It is an
    ordinary Windows installer; accept the defaults.
 2. Double click **`BUILD.bat`** in the repository folder.
@@ -123,10 +125,10 @@ This appears under `artifacts\`:
 
 ```
 artifacts\
-  PdfToDicom-4.0.0-win-x64\        <- the folder to hand over to a site
-  PdfToDicom-4.0.0-win-x64.exe     <- just the application, version in the name
-  PdfToDicom-4.0.0-win-arm64\      <- the same, for Windows on ARM
-  PdfToDicom-4.0.0-win-arm64.exe
+  PdfToDicom-4.0.1-win-x64\        <- the folder to hand over to a site
+  PdfToDicom-4.0.1-win-x64.exe     <- just the application, version in the name
+  PdfToDicom-4.0.1-win-arm64\      <- the same, for Windows on ARM
+  PdfToDicom-4.0.1-win-arm64.exe
   win-x64\tools\                   <- the four tools; never handed to a site
   win-arm64\tools\
 ```

@@ -152,7 +152,7 @@ require_sdk() {
 The .NET SDK was not found on the PATH.
 
   macOS   : brew install --cask dotnet-sdk
-            (or download the .NET 8 SDK installer from Microsoft)
+            (or download the .NET 10 SDK installer from Microsoft)
   Linux   : sudo apt-get install dotnet-sdk-8.0
 MESSAGE
         exit 1
@@ -315,8 +315,8 @@ do_test() {
     #
     # Building and running are separate problems. Any recent SDK builds these projects,
     # because an SDK carries its own reference assemblies and global.json rolls forward.
-    # Running a net8.0 application needs the .NET 8 runtime, and the test host is itself
-    # a net8.0 application, so a machine with only the current SDK built everything and
+    # Running a net10.0 application needs the .NET 10 runtime, and the test host is itself
+    # a net10.0 application, so a machine with only a newer SDK built everything and
     # then could not start a single test. RollForward in Directory.Build.props now lets
     # that machine run them on the runtime it has, which is better than refusing, but it
     # is not the runtime the product targets and so is worth one line rather than

@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 4.0.1
+
+**A patch release about finding things and not losing them: the worklist keeps every
+scheduled step a server sends and pages through them, a patient is found whatever the
+keyboard gave you while the record keeps the worklist's own spelling, a diagnostic tool
+asks a worklist the plainest possible question, and the product moves to .NET 10 because
+.NET 8 stopped receiving security fixes.**
+
+No behaviour a site relies on changes, and nothing new has to be installed: the executables
+were self contained before and still are, carrying the .NET 10 runtime instead of the last
+.NET 8 one.
+
 
 **The worklist could not find an older examination, and the reason was not the one it
 looked like.** Reported from a site: incomplete examinations from a year back were never
@@ -17,6 +28,145 @@ part of a number found nothing unless it was the whole number. That is why widen
 dates changed nothing: the identifier was excluding the patient before the date ever
 mattered. The boxes now match on part of what was typed, and anything wildcarded by hand is
 left exactly as typed, because the command line documents wildcards and people use them.
+
+**The conformance statement describes what the client actually sends.** Its match key
+paragraph still said `PatientID` and `PatientName` carry what the operator typed with
+wildcards passed through, which was true before contains matching arrived. It now states the
+`*text*` wrapping and the exception for text that already carries `*` or `?`, that a patient
+identifier suppresses the scheduled date key, and that a query matching nothing is followed
+by one wider query with the name keys emptied and the choosing done in the client. It also
+says the two things an SCP administrator would otherwise have to take on faith: that nothing
+sent is ever transliterated, and that no response is discarded to shorten an answer. Document
+version 1.2.
+
+**The product now targets .NET 10, the long term support channel, supported until November
+2028.** This is the fix for the finding below rather than a modernisation: .NET 8 stopped
+receiving security fixes on 10 November 2026, and because every executable here is published
+self contained, the runtime inside each installer is the runtime a hospital runs, patchable
+by nobody but a rebuild.
+
+All fifteen projects move from `net8.0` and `net8.0-windows` to `net10.0` and
+`net10.0-windows`. `global.json` raises the SDK floor to 10.0.100, so an 8.0 SDK no longer
+builds this at all, which is the honest state rather than a hardship.
+`Microsoft.Extensions.Logging.Abstractions` goes from 8.0.2 to 10.0.16: no advisory stood
+against it, but sitting on an out of support line one layer down is the same mistake.
+Continuous integration installs one SDK now instead of two, since an 8.0 SDK cannot build a
+`net10.0` project and keeping it would only hide which SDK was in use. The test SDK goes to
+17.14.2, the last of the VSTest line, because 17.12.0 predates .NET 10; 18.x was rejected on
+purpose, since it makes Microsoft.Testing.Platform the default for some runners and would not
+accept the spelling of `--logger trx` the workflow uses, so that jump would be a second
+change wearing the first one's clothes.
+
+**No source change was needed**, and `LangVersion` stays at 12.0, so the migration did not
+quietly bring a new language version with it. A site installs nothing new: the executables
+were self contained before and still are, with 10.0.x inside them instead of 8.0.34.
+
+**Two verification scripts had the old framework written into a path**, and that is what the
+first continuous integration run of the migration found. `verify-against-dcmtk.sh` and
+`verify-hl7-interop.sh` both pointed at `bin/Release` with `net8.0` spelled out, so the run
+failed reporting "the command line front end was not produced" when it had been produced one
+directory along. Both now read the target framework out of the project file, so the next
+retarget needs no edit there at all.
+
+Worth recording how they were missed. The sweep for stale references filtered out lines
+containing `/bin/` to skip build output, and a path to build output is exactly a line
+containing `/bin/`: the filter hid the only two lines that mattered. The framework check now
+scans scripts and workflows for a build output path naming a framework no project targets,
+which is the same rot in a different disguise, and it was proved by planting one.
+
+**What could and could not be verified here.** The sandbox this work happens in has only the
+8.0 SDK, and by design it can no longer build the repository at all: `dotnet --version` now
+reports that no compatible SDK was found. So the five validators were run and the 723 tests
+were not, and continuous integration is the only evidence that this builds, that both WPF
+windows compile, and that the tests pass on .NET 10. Opening the application on real Windows,
+including the ARM64 machine, is the release step it always was, and after a runtime change it
+matters more than usual rather than less.
+
+**A security review of the dependencies and the framework, and the one real finding.** Asked
+for after the .NET and ASP.NET advisories in the news. The dependencies came out clean and
+the framework did not.
+
+**ASP.NET Core does not apply at all.** There is no such dependency, direct or transitive, no
+`HttpListener`, no Kestrel and no HTTP server anywhere in the product. The only listener in
+the repository is the HL7 commissioning receiver, which is raw TCP in a tool that is on the
+forbidden list and never ships.
+
+**The package audit still finds exactly five advisories, all against ImageSharp, all already
+suppressed by URL with the reasoning beside them.** Nothing new has appeared, and the four
+"not reachable" answers were re-verified against today's source rather than taken on trust:
+`HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile` appear nowhere
+in the solution. The fifth is still a slow decode of a file the operator chose on their own
+workstation. No change needed, and section 9a still describes the position correctly.
+
+**.NET 8 reached end of life on 10 November 2026, and that is the finding.** Microsoft's
+release metadata records the 8.0 channel as `eol` with 8.0.34 as its final runtime. Every
+project here targets it, and every executable is published self contained, so a copy of that
+runtime is inside each installer and running on hospital workstations where nothing the site
+can do will ever patch it. A build made today carries every 8.0 fix that exists, because a
+self contained publish takes the newest patch and 8.0.34 is the last there will be; from now
+on, any new .NET vulnerability stays unfixed in what sites are running.
+
+Nothing in this repository noticed. The compiler, 723 tests, four validators, the DCMTK
+checks and the NuGet audit were all green through the month after the support date, because
+none of them knows what a support date is. `build/validate-framework-support.py` now reads
+the target frameworks out of the project files and compares them with the channel dates,
+copied from Microsoft's own metadata with the day they were read. It runs in continuous
+integration and is in the list to run before pushing. While the channel is acknowledged in
+that file it warns loudly and lets the build pass, since stopping all work is not a
+proportionate answer to a decision that takes weeks; **after the review date in that file it
+fails the build**, which puts the deadline in the repository instead of in somebody's memory.
+
+`TargetLatestRuntimePatch` is now stated explicitly rather than inherited. It was already the
+default for a self contained publish, so it changes nothing today, but the patch level of a
+runtime nobody can update afterwards is worth deciding in writing.
+
+The fix itself, moving to .NET 10 and its support until November 2028, is a platform change
+for clinical software rather than a version bump: it alters the runtime in every installer on
+every architecture and obliges a test pass on real Windows including ARM64, and the sandbox
+most of this work happens in has only the 8.0 SDK, so only continuous integration can prove
+such a build. It is section 9d of the technical documentation, and it is the author's
+decision rather than a change to slip in.
+
+Also corrected while checking: the technical documentation said ImageSharp 2.1.11 where the
+product uses 2.1.13.
+
+**The worklist explorer now keeps its own settings and writes a log worth watching.** Two
+things it could not do: it could only take its servers from the PDF to DICOM application's
+configuration, which a workstation being used to diagnose a worklist often does not have, and
+its log deliberately held no rows, which meant it could say how many came back and not whether
+the examination somebody was looking for was among them.
+
+`WorklistExplorer.settings.json` now sits beside the executable. The window saves the server
+list, the dates, the page size and the ceiling to it, and opens with them next time; the
+console takes `--save-settings` and uses them when nothing more specific is asked for. Saved
+servers win over importing, because re-importing on top of them would quietly put back a
+modality filter somebody had cleared, which is the thing this tool exists to expose. The
+application's configuration is still read only and still one button away.
+
+`WorklistExplorer.log` sits in the same folder: plain text, one fixed name so a tail viewer
+such as BareTail can follow it, appended across runs with a banner between them, every line
+timestamped under a fixed kind, and **one line per returned row**. That makes the file hold
+patient identifiable data, which its own header states in capitals; it can be turned down to
+the questions, the counts and the statuses, and it rolls over at 20 MB keeping one previous
+file.
+
+Both files land beside the program so that copying one folder to a workstation takes
+everything with it. A folder that cannot be written to falls back to the per user application
+data folder and says so on screen, rather than failing at the moment somebody presses Save.
+
+Two defects were found by running the tool rather than by reading it, which is the only
+reason they are not still there. `--save-settings` did nothing at all when combined with
+`--echo`, because the echo branch returned before the settings were written, and the first
+thing anybody runs was therefore also unlogged. And "beside the program" was resolved from
+the process path, which is the dotnet host when the tool is started as
+`dotnet WorklistExplorer.Cli.dll`: the settings file and the log were written into the .NET
+installation directory. On a workstation that would be Program Files, where the write fails
+and the fallback takes over, so the files would have appeared in neither place anybody looked.
+
+Twenty seven tests cover the two files, in a test project of its own, because this is
+persistence code whose failures are silent: a settings file that comes back empty looks
+exactly like somebody's configuration having been thrown away, and a log missing its rows
+looks exactly like a worklist with nothing in it.
 
 **The one click build now builds the tools as well.** `BUILD.bat` passes a new `-Tools`
 switch to `build.ps1`, so a double click produces the worklist explorer, its console front

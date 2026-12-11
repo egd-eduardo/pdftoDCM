@@ -10,7 +10,7 @@
     keep if that is true in the code rather than only in the document.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>PdfToDicom.Interop</RootNamespace>
     <AssemblyName>PdfToDicom.Interop</AssemblyName>
   </PropertyGroup>

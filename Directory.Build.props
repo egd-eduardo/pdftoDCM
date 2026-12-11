@@ -20,28 +20,44 @@
     <!--
       Lets anything built here RUN on a later major runtime than it targets.
 
-      These projects target net8.0, and global.json already rolls the SDK forward so the
+      These projects target net10.0, and global.json already rolls the SDK forward so the
       solution builds on whatever recent SDK a developer has. Building and running are
       separate problems though: an SDK brings its own reference assemblies, while running
-      a net8.0 application needs the .NET 8 runtime specifically. A machine with only the
-      current SDK installed therefore built the whole solution and then could not start a
-      single test, because the test host is itself a net8.0 application, and the failure
+      a net10.0 application needs the .NET 10 runtime specifically. A machine with only a
+      newer SDK installed therefore built the whole solution and then could not start a
+      single test, because the test host is itself a net10.0 application, and the failure
       arrived as framework resolution output that never said which of the two was missing.
 
-      LatestMajor uses .NET 8 when it is present, as on CI and on a machine with the 8.0
-      SDK, and the newest installed runtime when it is not. It has no effect on what is
-      shipped: the Windows builds are self contained and carry their own runtime.
+      LatestMajor uses .NET 10 when it is present, as on CI, and the newest installed
+      runtime when it is not. It has no effect on what is shipped: the Windows builds are
+      self contained and carry their own runtime.
     -->
     <RollForward>LatestMajor</RollForward>
+
+    <!--
+      Take the newest patch of the target runtime into every self contained publish.
+
+      Already the SDK's default for a self contained application, so it changes nothing
+      today; it is written down for what it guarantees. The runtime is inside each
+      executable, so a hospital cannot patch it by updating the workstation and the patch
+      level is decided once, here, at build time. Stated explicitly, a build that resolves
+      an older runtime has to contradict this line rather than a default somebody has to go
+      and look up.
+
+      It does not help once a channel is out of support, because then there is no newer
+      patch. See section 9d of the technical documentation and
+      build/validate-framework-support.py, which is the check that says so out loud.
+    -->
+    <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
 
     <!-- Product identity, surfaced in file properties and in the About dialog. -->
     <Product>PDF to DICOM</Product>
     <Company>Eduardo Dias</Company>
     <Authors>Eduardo Dias</Authors>
     <Copyright>Copyright (c) 2026 Eduardo Dias. All rights reserved.</Copyright>
-    <Version>4.0.0</Version>
-    <AssemblyVersion>4.0.0.0</AssemblyVersion>
-    <FileVersion>4.0.0.0</FileVersion>
+    <Version>4.0.1</Version>
+    <AssemblyVersion>4.0.1.0</AssemblyVersion>
+    <FileVersion>4.0.1.0</FileVersion>
     <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 
