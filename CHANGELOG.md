@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 4.0.1
+
+**A patch release about finding things and not losing them: the worklist keeps every
+scheduled step a server sends and pages through them, a patient is found whatever the
+keyboard gave you while the record keeps the worklist's own spelling, a diagnostic tool
+asks a worklist the plainest possible question, and the product moves to .NET 10 because
+.NET 8 stopped receiving security fixes.**
+
+No behaviour a site relies on changes, and nothing new has to be installed: the executables
+were self contained before and still are, carrying the .NET 10 runtime instead of the last
+.NET 8 one.
+
 
 **The worklist could not find an older examination, and the reason was not the one it
 looked like.** Reported from a site: incomplete examinations from a year back were never
@@ -17,6 +28,16 @@ part of a number found nothing unless it was the whole number. That is why widen
 dates changed nothing: the identifier was excluding the patient before the date ever
 mattered. The boxes now match on part of what was typed, and anything wildcarded by hand is
 left exactly as typed, because the command line documents wildcards and people use them.
+
+**The conformance statement describes what the client actually sends.** Its match key
+paragraph still said `PatientID` and `PatientName` carry what the operator typed with
+wildcards passed through, which was true before contains matching arrived. It now states the
+`*text*` wrapping and the exception for text that already carries `*` or `?`, that a patient
+identifier suppresses the scheduled date key, and that a query matching nothing is followed
+by one wider query with the name keys emptied and the choosing done in the client. It also
+says the two things an SCP administrator would otherwise have to take on faith: that nothing
+sent is ever transliterated, and that no response is discarded to shorten an answer. Document
+version 1.2.
 
 **The product now targets .NET 10, the long term support channel, supported until November
 2028.** This is the fix for the finding below rather than a modernisation: .NET 8 stopped

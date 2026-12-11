@@ -125,10 +125,10 @@ This appears under `artifacts\`:
 
 ```
 artifacts\
-  PdfToDicom-4.0.0-win-x64\        <- the folder to hand over to a site
-  PdfToDicom-4.0.0-win-x64.exe     <- just the application, version in the name
-  PdfToDicom-4.0.0-win-arm64\      <- the same, for Windows on ARM
-  PdfToDicom-4.0.0-win-arm64.exe
+  PdfToDicom-4.0.1-win-x64\        <- the folder to hand over to a site
+  PdfToDicom-4.0.1-win-x64.exe     <- just the application, version in the name
+  PdfToDicom-4.0.1-win-arm64\      <- the same, for Windows on ARM
+  PdfToDicom-4.0.1-win-arm64.exe
   win-x64\tools\                   <- the four tools; never handed to a site
   win-arm64\tools\
 ```
