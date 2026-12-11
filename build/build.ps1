@@ -148,7 +148,7 @@ function Write-Step {
 
 function Assert-Sdk {
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw 'The .NET SDK was not found. Install the .NET 8 SDK from https://dotnet.microsoft.com/download'
+        throw 'The .NET SDK was not found. Install the .NET 10 SDK from https://dotnet.microsoft.com/download'
     }
 
     Write-Host "    using .NET SDK $(dotnet --version)"
@@ -403,8 +403,8 @@ function Invoke-Test {
     #
     # Building and running are separate problems. Any recent SDK builds these projects,
     # because an SDK carries its own reference assemblies and global.json rolls forward.
-    # Running a net8.0 application needs the .NET 8 runtime, and the test host is itself a
-    # net8.0 application, so a machine with only the current SDK built everything and then
+    # Running a net10.0 application needs the .NET 10 runtime, and the test host is itself a
+    # net10.0 application, so a machine with only a newer SDK built everything and then
     # could not start a single test. RollForward in Directory.Build.props now lets that
     # machine run them on the runtime it has, which is better than refusing, but it is not
     # the runtime the product targets and so is worth one line rather than happening

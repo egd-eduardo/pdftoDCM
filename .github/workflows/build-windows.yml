@@ -37,18 +37,15 @@ jobs:
       - name: Set up the .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # Both, and the order matters for why.
+          # One SDK now does both jobs. Everything targets net10.0, so 10.0.x supplies the
+          # runtime the tests execute on, and its NuGet is new enough to honour
+          # NuGetAuditSuppress, which is how the five ImageSharp advisories are suppressed
+          # individually in PdfToDicom.Core.csproj.
           #
-          # 8.0.x supplies the runtime the tests execute on, since everything targets
-          # net8.0. 10.0.x supplies a NuGet new enough to honour NuGetAuditSuppress,
-          # which is how the five ImageSharp advisories are suppressed individually in
-          # PdfToDicom.Core.csproj. NuGet 6.8, which ships with the 8.0 SDK, ignores
-          # that item silently, so on 8.0 alone those five warnings reappear here while
-          # a developer on a current SDK sees none. Same repository, different output,
-          # which is the kind of difference that wastes an afternoon.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          # 8.0.x was listed first for the runtime and is removed rather than left as a
+          # spare: an 8.0 SDK cannot build a net10.0 project at all, so keeping it would
+          # only hide which SDK was in use.
+          dotnet-version: 10.0.x
 
       - name: Restore
         # Restore generates assets for every runtime identifier declared in the project
@@ -191,18 +188,15 @@ jobs:
       - name: Set up the .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # Both, and the order matters for why.
+          # One SDK now does both jobs. Everything targets net10.0, so 10.0.x supplies the
+          # runtime the tests execute on, and its NuGet is new enough to honour
+          # NuGetAuditSuppress, which is how the five ImageSharp advisories are suppressed
+          # individually in PdfToDicom.Core.csproj.
           #
-          # 8.0.x supplies the runtime the tests execute on, since everything targets
-          # net8.0. 10.0.x supplies a NuGet new enough to honour NuGetAuditSuppress,
-          # which is how the five ImageSharp advisories are suppressed individually in
-          # PdfToDicom.Core.csproj. NuGet 6.8, which ships with the 8.0 SDK, ignores
-          # that item silently, so on 8.0 alone those five warnings reappear here while
-          # a developer on a current SDK sees none. Same repository, different output,
-          # which is the kind of difference that wastes an afternoon.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          # 8.0.x was listed first for the runtime and is removed rather than left as a
+          # spare: an 8.0 SDK cannot build a net10.0 project at all, so keeping it would
+          # only hide which SDK was in use.
+          dotnet-version: 10.0.x
 
       - name: Publish the self contained executables
         # -Cli because this is the build that reaches a site, and the handover package is

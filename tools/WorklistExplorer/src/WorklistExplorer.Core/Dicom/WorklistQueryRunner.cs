@@ -13,8 +13,8 @@ public static class WorklistQueryRunner
     static WorklistQueryRunner()
     {
         // Single byte character sets such as ISO_IR 100 and ISO_IR 148 need the code page
-        // provider on .NET 8. Registering it here costs nothing and avoids mojibake in
-        // names from servers that do not answer in UTF-8.
+        // provider on .NET Core and later. Registering it here costs nothing and avoids
+        // mojibake in names from servers that do not answer in UTF-8.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 

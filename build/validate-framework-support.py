@@ -10,13 +10,14 @@ contained application cannot be patched by updating the machine: the fix has to 
 and redistributed. There is nothing in a compiler, a test or a NuGet audit that notices
 this. A product can sit for a year on an unpatched runtime with every check green, which is
 exactly what happened here: .NET 8 went out of support on 10 November 2026 and the build
-said nothing for a month.
+said nothing for a month. This check is why the next one will not be silent; the move to
+.NET 10 is why there is nothing to be silent about today.
 
-HOW IT BEHAVES. While an acknowledgement below is current, an out of support channel is a
-loud warning and the build carries on, because stopping all work on a repository is not a
-proportionate response to a decision that takes weeks to carry out. Once the review date
-passes, it fails. That is the point: the deadline lives in the repository rather than in
-somebody's memory.
+HOW IT BEHAVES. An out of support channel fails the build. If one is listed in
+ACKNOWLEDGED with a review date, it is a loud warning until that date and a failure after
+it, because stopping all work on a repository is not a proportionate response to a decision
+that takes weeks to carry out, while a deadline nobody wrote down is not a deadline. The
+list is empty today: the product targets .NET 10, which is supported until November 2028.
 
 An unknown channel also fails, because a channel this table has never heard of is more
 likely a table that was never updated than a version of .NET nobody has written down.
@@ -49,19 +50,14 @@ EOL_DATES = {
 }
 
 # An out of support channel this product knowingly still targets, with the date by which
-# the decision has to be made. Eduardo's to change: shortening it makes the build fail
-# sooner, and the only way to remove the entry is to move off the channel.
-ACKNOWLEDGED = {
-    "8.0": {
-        "review_by": dt.date(2027, 2, 28),
-        "why": (
-            "Moving the product to .NET 10, the current long term support release, is a "
-            "platform change for clinical software: it alters the runtime embedded in every "
-            "installer and obliges a fresh test pass on real Windows, including ARM64. It is "
-            "tracked in section 9b of the technical documentation."
-        ),
-    }
-}
+# the decision has to be made. Empty, and meant to stay empty: the product moved to .NET 10
+# the same day this check was written, so nothing here is out of support.
+#
+# It is kept rather than deleted because it is the part that makes the check usable. An
+# entry buys time with a deadline attached, which is what a platform migration needs; the
+# alternative, a check that can only fail, is a check somebody deletes the first time it is
+# inconvenient. The 8.0 entry that was briefly here is in the history, as is what it said.
+ACKNOWLEDGED: dict[str, dict[str, object]] = {}
 
 TARGET = re.compile(r"<TargetFramework>\s*([^<]+?)\s*</TargetFramework>")
 TARGETS = re.compile(r"<TargetFrameworks>\s*([^<]+?)\s*</TargetFrameworks>")

@@ -67,15 +67,17 @@ Your IT department must first register this workstation on the PACS. See the
 
 ### Just want to build it, with no programming background?
 
-Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then double
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then double
 click **`BUILD.bat`**. It checks what is needed, runs the tests, builds for your machine's
 architecture and tells you where the result is. No IDE required. See
 [Building It Yourself](docs/BuildingItYourself.md).
 
 ### For a developer
 
-Requires only the .NET 8 SDK, or any later one: `global.json` rolls forward, and
-`RollForward` lets the tests run on a newer runtime where the .NET 8 one is absent.
+Requires the .NET 10 SDK, or any later one: `global.json` rolls forward, and
+`RollForward` lets the tests run on a newer runtime where the .NET 10 one is absent. An
+8.0 SDK can no longer build this, which is deliberate: .NET 8 stopped receiving security
+fixes on 10 November 2026.
 
 ```powershell
 git clone <repository-url>
@@ -131,8 +133,8 @@ build/verify-against-dcmtk.sh
 ```
 "PDF to DICOM.sln"       Visual Studio solution
 BUILD.bat                One click build, for anyone without a development setup
-src/PdfToDicom.Core/     All logic. net8.0, no presentation code, fully testable
-src/PdfToDicom.App/      WPF desktop application. net8.0-windows
+src/PdfToDicom.Core/     All logic. net10.0, no presentation code, fully testable
+src/PdfToDicom.App/      WPF desktop application. net10.0-windows
 src/PdfToDicom.Cli/      Command line front end for scripted conversion
 tests/                   265 xUnit tests
 tools/                   A Modality Worklist SCP for testing. Never packaged
@@ -143,7 +145,7 @@ docs/                    User manual (EN + PT), technical docs, conformance stat
 samples/                 Annotated configuration, example PDF, example DICOM object
 ```
 
-The layering is strict. `Core` targets plain `net8.0` rather than `net8.0-windows`. That is
+The layering is strict. `Core` targets plain `net10.0` rather than `net10.0-windows`. That is
 a build time decision, not a product one: the shipped application is Windows only, but
 keeping the logic free of a Windows target is what allows the DICOM construction,
 validation and networking to be tested on a CI runner, and what makes the desktop

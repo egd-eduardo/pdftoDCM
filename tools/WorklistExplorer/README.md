@@ -11,11 +11,11 @@ the whole network surface is in `src/WorklistExplorer.Core/Dicom/DicomConnection
 
 | Project | Target | Purpose |
 |---|---|---|
-| `WorklistExplorer.Core` | net8.0, fo-dicom 5.2.2 | Configuration reader (read only), query builder, C-FIND runner, diagnostic report, raw dump, local name folding, CSV, page arithmetic |
-| `WorklistExplorer.Cli` | net8.0 | Console mode: same configuration, CSV out, full report on screen |
-| `WorklistExplorer.Wpf` | net8.0-windows | Window with server list, date mode, paged grid, exports, raw mode |
+| `WorklistExplorer.Core` | net10.0, fo-dicom 5.2.2 | Configuration reader (read only), query builder, C-FIND runner, diagnostic report, raw dump, local name folding, CSV, page arithmetic |
+| `WorklistExplorer.Cli` | net10.0 | Console mode: same configuration, CSV out, full report on screen |
+| `WorklistExplorer.Wpf` | net10.0-windows | Window with server list, date mode, paged grid, exports, raw mode |
 
-## Build and publish (Windows, .NET 8 SDK)
+## Build and publish (Windows, .NET 10 SDK)
 
 ```
 publish.cmd

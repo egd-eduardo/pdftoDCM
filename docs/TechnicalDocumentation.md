@@ -55,7 +55,7 @@ Three layers, with dependencies pointing in one direction only.
 ```
 ┌──────────────────────────┐   ┌──────────────────────────┐
 │   PdfToDicom.App (WPF)   │   │   PdfToDicom.Cli         │
-│   net8.0-windows         │   │   net8.0                 │
+│   net10.0-windows        │   │   net10.0                │
 │   Views, ViewModels,     │   │   Argument parsing and   │
 │   themes, localization   │   │   console output         │
 └────────────┬─────────────┘   └────────────┬─────────────┘
@@ -64,7 +64,7 @@ Three layers, with dependencies pointing in one direction only.
                              ▼
              ┌───────────────────────────────┐
              │      PdfToDicom.Core          │
-             │      net8.0                   │
+             │      net10.0                  │
              ├───────────────────────────────┤
              │ Services   workflow, wiring   │
              │ Dicom      object building    │
@@ -83,7 +83,7 @@ Three layers, with dependencies pointing in one direction only.
              └───────────────────────────────┘
 ```
 
-**Core contains no presentation code and targets plain `net8.0`, not `net8.0-windows`.**
+**Core contains no presentation code and targets plain `net10.0`, not `net10.0-windows`.**
 The product ships for Windows only, in its three architectures. Keeping Core free of a
 Windows target is a build time decision rather than a product one: it is what allows the
 business logic, DICOM construction and networking to be unit tested and exercised on a CI
@@ -112,7 +112,7 @@ pdftoDCM/
 ├── global.json                      SDK version, permissive roll-forward
 │
 ├── src/
-│   ├── PdfToDicom.Core/             All logic. net8.0
+│   ├── PdfToDicom.Core/             All logic. net10.0
 │   │   ├── Abstractions/            The interfaces listed above
 │   │   ├── Models/                  Plain data carriers
 │   │   ├── Configuration/           AppConfiguration, PacsDestination, JSON store
@@ -128,7 +128,7 @@ pdftoDCM/
 │   │   ├── Localization/            Localizer + embedded en-US.json, pt-PT.json
 │   │   └── Services/                ConversionWorkflowService, ApplicationServices
 │   │
-│   ├── PdfToDicom.App/              WPF desktop application. net8.0-windows
+│   ├── PdfToDicom.App/              WPF desktop application. net10.0-windows
 │   │   ├── Views/                   MainWindow, Settings, Worklist, TagViewer, LogViewer
 │   │   ├── ViewModels/              MVVM view models
 │   │   ├── Infrastructure/          ObservableObject, commands, theming, localization
@@ -1259,50 +1259,60 @@ of every run. Nothing was changed on either count.
 
 ## 9d. The framework's support state
 
-**.NET 8 reached end of life on 10 November 2026.** Microsoft's own release metadata records
-the 8.0 channel as `eol` with 8.0.34 as its final runtime. Every project here targets
-`net8.0` or `net8.0-windows`.
+**The product targets .NET 10**, the long term support channel, supported until 14 November
+2028. It moved there from .NET 8 on 11 December 2026, a month after .NET 8 stopped receiving
+security fixes.
 
-That matters more for this product than for most, because **every executable is published
-self contained**: a copy of the runtime is inside each one, running on a hospital
-workstation. A runtime inside a single file executable is not patched by updating the
-machine, by Windows Update, or by anything a hospital's IT department can do. The only way a
-.NET security fix reaches a site is a rebuild and a redistribution.
+### Why this matters more here than elsewhere
 
-So from November 2026 onwards, a new vulnerability in the .NET 8 runtime will never be fixed
-in what a site is running, whatever this repository does.
+Every executable is published **self contained**: a copy of the runtime is inside each one,
+running on a hospital workstation. A runtime inside a single file executable is not patched
+by Windows Update, by a site's IT department, or by anything other than a rebuild and a
+redistribution. So the support state of the channel this product targets is the support
+state of what a site is running, and nothing a hospital does can change it.
 
-### What is and is not exposed today
+.NET 8 reached end of life on 10 November 2026, with 8.0.34 as its final runtime. Builds
+made in that month carried every 8.0 fix that would ever exist, because a self contained
+publish takes the newest patch of its channel; what they could not carry was anything found
+afterwards.
+
+### What the migration changed, and what it did not
 
 | | |
 |---|---|
-| **Known unpatched .NET vulnerability shipping today** | None. A self contained publish takes the newest patch of its channel, and 8.0.34 is the last that will ever be issued for 8.0, so a build made today carries every 8.0 fix that exists |
-| **Future .NET vulnerabilities** | Will not be fixed for 8.0. That is the whole of the problem |
-| **ASP.NET Core advisories** | Do not apply. There is no ASP.NET Core dependency, direct or transitive, no `HttpListener`, no Kestrel, no HTTP server of any kind. The HL7 commissioning receiver is raw TCP in a tool that is never shipped |
-| **Package advisories** | Five, all against ImageSharp, analysed in section 9a. Re-checked on 2026-12-11: still five, none new, and the four "not reachable" answers still hold. Verified by searching the whole solution for `HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile`; none appears anywhere |
+| Target frameworks | `net8.0` and `net8.0-windows` became `net10.0` and `net10.0-windows`, in all fifteen projects |
+| `global.json` | SDK floor 8.0.100 to 10.0.100. An 8.0 SDK can no longer build this at all, which is the honest state rather than a hardship |
+| `Microsoft.Extensions.Logging.Abstractions` | 8.0.2 to 10.0.16, the same channel as the runtime. No advisory stood against 8.0.2; staying on an out of support line was the same mistake one layer down |
+| Continuous integration | One SDK, 10.0.x, instead of 8.0.x and 10.0.x. The 8.0 entry was removed rather than left as a spare, since it cannot build a `net10.0` project and would only hide which SDK was in use |
+| The code | Nothing. No source change was needed, and `LangVersion` stays at 12.0 so the migration did not quietly bring a new language version with it |
+| What a site installs | Nothing new. The executables were already self contained and still are; the runtime inside them is now 10.0.x |
 
-### The fix, and why it is not a one line change
+### What is and is not exposed
 
-Moving to **.NET 10**, the current long term support release, supported until 14 November
-2028. It is not a version bump:
-
-- It changes the runtime embedded in every installer on every architecture, so the product
-  needs a test pass on real Windows, including the ARM64 machine.
-- WPF, fo-dicom, ImageSharp, PDFtoImage, PdfPig and Serilog all support it, but that is a
-  claim to verify by building, not to assume.
-- The sandbox used for most of this work has only the 8.0 SDK, so a .NET 10 build can be
-  proved only by continuous integration, which does install 10.0.x.
+| | |
+|---|---|
+| **.NET** | In support until November 2028. Patches arrive by rebuilding, as they always did |
+| **ASP.NET Core advisories** | Do not apply. There is no ASP.NET Core dependency, direct or transitive, no `HttpListener`, no Kestrel, no HTTP server of any kind. The only listener in the repository is the HL7 commissioning receiver, raw TCP in a tool that never ships |
+| **Package advisories** | Five, all against ImageSharp, analysed in section 9a. Re-checked on 11 December 2026: still five, none new, and the four "not reachable" answers still hold, verified by searching the whole solution for `HistogramEqualization`, `TiffEncoder`, `ColorProfileHandling` and `IccProfile`, none of which appears anywhere |
 
 ### How this stops being invisible
 
 `build/validate-framework-support.py` reads the target frameworks out of the project files
-and compares them with the support dates, which are copied from Microsoft's release metadata
-with the date they were read. It runs in continuous integration and sits in the list every
-contributor runs before pushing. While the channel is acknowledged in that file it prints a
-loud warning and lets the build pass, because halting all work is not a proportionate
-response to a decision that takes weeks to carry out. **After the review date in that file it
-fails the build.** The deadline is in the repository rather than in somebody's memory, which
-is exactly what was missing for the month after 10 November 2026.
+and compares them with the channel support dates, copied from Microsoft's own release
+metadata with the day they were read rather than fetched, so it answers the same way twice
+and works on a machine with no internet. It runs in continuous integration and sits in the
+list every contributor runs before pushing.
+
+Nothing else in this repository knows what a support date is. A compiler, 723 tests, five
+validators, 94 DICOM interoperability checks and a NuGet audit were all green through the
+month after 10 November 2026, because none of them was ever asked the question. That is the
+gap the check closes, and it is why the check remains after the migration rather than being
+deleted along with the problem.
+
+Its `ACKNOWLEDGED` list buys time with a deadline attached: a channel listed there warns
+loudly until its review date and fails the build after it. The list is empty today. It is
+kept because a check that can only fail is a check somebody deletes the first time a
+migration cannot be done the same afternoon.
 
 ## 10. Configuration
 
@@ -1437,9 +1447,10 @@ shipping none.
 
 ### Prerequisites
 
-- **.NET 8 SDK**, or any later one. `global.json` sets `rollForward: latestMajor`, so a
-  machine with only the .NET 9 or .NET 10 SDK builds the solution without complaint.
-- **The .NET 8 runtime**, to run the tests on the runtime the projects actually target.
+- **.NET 10 SDK**, or any later one. `global.json` sets `rollForward: latestMajor`, so a
+  machine with a newer SDK builds the solution without complaint. An 8.0 SDK no longer
+  builds it at all.
+- **The .NET 10 runtime**, to run the tests on the runtime the projects actually target.
   It is not required: `RollForward` is `LatestMajor`, so on a machine without it the test
   host runs on the newest installed runtime instead, and both build scripts say so when
   that happens. Installing it is what makes a local run like for like with CI.
@@ -1481,9 +1492,9 @@ build/build.sh clean
 This produces the Windows executables. It cannot produce the installer.
 
 > **Building and running are separate problems**, and this is the one that catches people
-> out. An SDK carries its own reference assemblies, so any recent SDK compiles a `net8.0`
-> project. Starting one needs the .NET 8 runtime specifically, and the test host is itself
-> a `net8.0` application. A machine with only the current SDK therefore built the whole
+> out. An SDK carries its own reference assemblies, so any recent SDK compiles a `net10.0`
+> project. Starting one needs the .NET 10 runtime specifically, and the test host is itself
+> a `net10.0` application. A machine with only a newer SDK therefore built the whole
 > solution and then failed to start a single test, reporting
 > `You must install or update .NET to run this application` against `testhost.dll` without
 > saying which of the two was missing. `RollForward` resolves it.

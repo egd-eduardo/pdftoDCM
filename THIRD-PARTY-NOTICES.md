@@ -131,7 +131,7 @@ Full texts: https://www.apache.org/licenses/LICENSE-2.0 and https://opensource.o
 
 ---
 
-## Microsoft .NET 8 runtime and WPF
+## Microsoft .NET 10 runtime and WPF
 
 Embedded in the published executable so that no runtime need be installed on the target
 workstation.

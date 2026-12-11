@@ -18,6 +18,36 @@ dates changed nothing: the identifier was excluding the patient before the date 
 mattered. The boxes now match on part of what was typed, and anything wildcarded by hand is
 left exactly as typed, because the command line documents wildcards and people use them.
 
+**The product now targets .NET 10, the long term support channel, supported until November
+2028.** This is the fix for the finding below rather than a modernisation: .NET 8 stopped
+receiving security fixes on 10 November 2026, and because every executable here is published
+self contained, the runtime inside each installer is the runtime a hospital runs, patchable
+by nobody but a rebuild.
+
+All fifteen projects move from `net8.0` and `net8.0-windows` to `net10.0` and
+`net10.0-windows`. `global.json` raises the SDK floor to 10.0.100, so an 8.0 SDK no longer
+builds this at all, which is the honest state rather than a hardship.
+`Microsoft.Extensions.Logging.Abstractions` goes from 8.0.2 to 10.0.16: no advisory stood
+against it, but sitting on an out of support line one layer down is the same mistake.
+Continuous integration installs one SDK now instead of two, since an 8.0 SDK cannot build a
+`net10.0` project and keeping it would only hide which SDK was in use. The test SDK goes to
+17.14.2, the last of the VSTest line, because 17.12.0 predates .NET 10; 18.x was rejected on
+purpose, since it makes Microsoft.Testing.Platform the default for some runners and would not
+accept the spelling of `--logger trx` the workflow uses, so that jump would be a second
+change wearing the first one's clothes.
+
+**No source change was needed**, and `LangVersion` stays at 12.0, so the migration did not
+quietly bring a new language version with it. A site installs nothing new: the executables
+were self contained before and still are, with 10.0.x inside them instead of 8.0.34.
+
+**What could and could not be verified here.** The sandbox this work happens in has only the
+8.0 SDK, and by design it can no longer build the repository at all: `dotnet --version` now
+reports that no compatible SDK was found. So the five validators were run and the 723 tests
+were not, and continuous integration is the only evidence that this builds, that both WPF
+windows compile, and that the tests pass on .NET 10. Opening the application on real Windows,
+including the ARM64 machine, is the release step it always was, and after a runtime change it
+matters more than usual rather than less.
+
 **A security review of the dependencies and the framework, and the one real finding.** Asked
 for after the .NET and ASP.NET advisories in the news. The dependencies came out clean and
 the framework did not.
