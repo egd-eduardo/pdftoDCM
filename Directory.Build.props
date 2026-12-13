@@ -51,25 +51,18 @@
     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
 
     <!--
-      A NuGet audit finding stops the build instead of scrolling past in it.
+      NuGet audit findings are warnings, not errors, by the author's decision.
 
-      NU1901 to NU1904 are the four severities of "this package has a known
-      vulnerability". As warnings they were in every build log this repository has
-      produced for weeks, twenty five of them, while the documentation said the matter was
-      settled, because the suppressions below sat in one project and the warnings came
-      from five others. Nobody reads the middle of a three thousand line log, which is
-      precisely what a security warning needs somebody to do.
+      They were briefly errors, after twenty five of them sat unread in build logs for
+      weeks while the documentation said the matter was settled. The objection to that is
+      a fair one: a new advisory against any package would stop a build in the middle of
+      unrelated work, and on a one person product that is a poor trade for a problem whose
+      real fix is somebody reading the log.
 
-      The way this repository accepts such a finding is to suppress it individually, by
-      advisory URL, with the reasoning written next to it and repeated in the technical
-      documentation. Anything not accepted that way should fail, so that accepting one is
-      a decision somebody makes rather than a line somebody never sees.
-
-      The cost is real and is the point: a new advisory against any package here stops the
-      build until somebody looks at it. Removing this line is one edit, and doing so is
-      itself the decision to ship without looking.
+      So nothing is set here. What keeps this honest instead is the suppression list below:
+      an advisory this repository accepts is named individually, with the reasoning beside
+      it, so a warning that appears is one nobody has looked at yet.
     -->
-    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
 
     <!-- Product identity, surfaced in file properties and in the About dialog. -->
     <Product>PDF to DICOM</Product>

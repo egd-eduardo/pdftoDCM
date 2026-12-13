@@ -14,12 +14,13 @@ through Core and each reported all five. The items now sit in `Directory.Build.p
 every project imports, including the temporary project WPF generates while compiling XAML,
 which was complaining too. The analysis moves with them, word for word.
 
-**NU1901 to NU1904 are now errors.** Those warnings had been in continuous integration's logs
-for weeks and nobody read them, which is what a security warning most needs somebody to do.
-The way this repository accepts an advisory is to suppress it individually, with the reasons
-written beside it; anything not accepted that way now stops the build. A new advisory against
-any package will therefore fail a build until somebody looks at it, which is the cost and
-also the point.
+**Audit findings stay warnings.** They were briefly made errors, since twenty five of them had
+sat unread in build logs for weeks, and that was reversed on the author's judgement: a new
+advisory against any package would stop a build in the middle of unrelated work, which on a
+one person product is a poor trade against a problem whose real fix is somebody reading the
+log. What carries the weight instead is that an accepted advisory is named individually with
+its reasoning, in the one file every project inherits, so a warning that appears is one
+nobody has looked at yet.
 
 **Both build scripts now run the framework support check.** It was added to continuous
 integration and to the list in CLAUDE.md, and not to `build.ps1` or `build.sh`, so the one

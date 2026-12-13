@@ -1085,9 +1085,13 @@ Five security advisories stand against every release of SixLabors.ImageSharp fro
 > imported by every project in the tree, including the temporary project WPF generates
 > while compiling XAML, which was complaining too.
 >
-> The warnings were in continuous integration's logs the whole time. Nothing read them,
-> which is why **NU1901 to NU1904 are now errors**, set in the same file. A finding this
-> repository has not accepted, individually and in writing, stops the build.
+> The warnings were in continuous integration's logs the whole time and nothing read them.
+> They were briefly made errors for that reason, and that was reversed on the author's
+> judgement: a new advisory against any package would stop a build in the middle of
+> unrelated work, which on a one person product buys little against a problem whose real
+> fix is reading the log. **They are warnings.** What makes them meaningful is that an
+> accepted advisory is named individually with its reasoning, so a warning that appears is
+> one nobody has looked at yet.
 
 Stated plainly, because a suppressed security warning that nobody can audit is worse than
 the warning.
