@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 4.0.1
+
+**A patch release about finding things and not losing them: the worklist keeps every
+scheduled step a server sends and pages through them, a patient is found whatever the
+keyboard gave you while the record keeps the worklist's own spelling, a diagnostic tool
+asks a worklist the plainest possible question, and the product moves to .NET 10 because
+.NET 8 stopped receiving security fixes.**
+
+No behaviour a site relies on changes, and nothing new has to be installed: the executables
+were self contained before and still are, carrying the .NET 10 runtime instead of the last
+.NET 8 one.
+
 
 **The ImageSharp advisories were being suppressed in the one project that never reported
 them.** A Windows build showed twenty five restore warnings, five advisories across five
