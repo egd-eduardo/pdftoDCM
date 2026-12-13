@@ -305,6 +305,9 @@ MESSAGE
     # on the machine where the fault it catches cannot happen. A Mac or a Linux box is
     # where these scripts are usually edited; Windows is where the edit fails.
     "$python" "$REPO_ROOT/build/validate-powershell-strict.py" "$REPO_ROOT"
+    # A target framework out of support, or a script pointing at build output for a
+    # framework no project targets. Neither is visible to a compiler or a test.
+    "$python" "$REPO_ROOT/build/validate-framework-support.py" "$REPO_ROOT"
 }
 
 do_test() {

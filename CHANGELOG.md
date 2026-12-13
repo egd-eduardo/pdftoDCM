@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+**The ImageSharp advisories were being suppressed in the one project that never reported
+them.** A Windows build showed twenty five restore warnings, five advisories across five
+projects, while this repository's documentation said the matter was analysed and settled. Both
+were true at once: the analysis was sound and the suppression was in the wrong place.
+
+A `NuGetAuditSuppress` item applies only to the project that declares it, and nothing is
+inherited along a project reference. `PdfToDicom.Core` declares ImageSharp, so Core was
+silent; `App`, `Cli`, `Integration` and both of their test projects inherit the package
+through Core and each reported all five. The items now sit in `Directory.Build.props`, which
+every project imports, including the temporary project WPF generates while compiling XAML,
+which was complaining too. The analysis moves with them, word for word.
+
+**Audit findings stay warnings.** They were briefly made errors, since twenty five of them had
+sat unread in build logs for weeks, and that was reversed on the author's judgement: a new
+advisory against any package would stop a build in the middle of unrelated work, which on a
+one person product is a poor trade against a problem whose real fix is somebody reading the
+log. What carries the weight instead is that an accepted advisory is named individually with
+its reasoning, in the one file every project inherits, so a warning that appears is one
+nobody has looked at yet.
+
+**Both build scripts now run the framework support check.** It was added to continuous
+integration and to the list in CLAUDE.md, and not to `build.ps1` or `build.sh`, so the one
+place an author would notice it, their own build, was the one place it did not run.
+
 ## 4.0.1
 
 **A patch release about finding things and not losing them: the worklist keeps every
