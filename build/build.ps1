@@ -393,6 +393,14 @@ To run it here, install Python from https://www.python.org/downloads/ and tick
         -Script (Join-Path $RepoRoot 'build\validate-powershell-strict.py') `
         -Arguments @($RepoRoot) `
         -FailureMessage 'The PowerShell scripts hold a .Count read that Windows PowerShell will refuse.'
+
+    # Nothing a compiler or a test can see: a target framework out of support, or a script
+    # pointing at build output for a framework no project targets. Both are silent until
+    # the day they are not.
+    Invoke-Validator -Python $python `
+        -Script (Join-Path $RepoRoot 'build\validate-framework-support.py') `
+        -Arguments @($RepoRoot) `
+        -FailureMessage 'A target framework no longer gets security fixes, or a script names one nothing targets.'
 }
 
 function Invoke-Test {

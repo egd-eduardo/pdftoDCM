@@ -1074,7 +1074,20 @@ section 8b for why, and for what stays strict regardless.
 
 Five security advisories stand against every release of SixLabors.ImageSharp from 2.0.0 to
 4.1.1. This product uses **2.1.13**, the last of the 2.x line, and suppresses those five
-**individually by advisory URL** in `PdfToDicom.Core.csproj`.
+**individually by advisory URL** in `Directory.Build.props`.
+
+> They lived in `PdfToDicom.Core.csproj` until a Windows build was pasted into a review and
+> showed **twenty five restore warnings** while this document said the matter was settled. A
+> `NuGetAuditSuppress` item applies only to the project that declares it, and nothing
+> inherits along a project reference: Core declares the package and was silent, while
+> `App`, `Cli`, `Integration` and both of their test projects inherit ImageSharp through it
+> and each reported all five. Five projects, five advisories. `Directory.Build.props` is
+> imported by every project in the tree, including the temporary project WPF generates
+> while compiling XAML, which was complaining too.
+>
+> The warnings were in continuous integration's logs the whole time. Nothing read them,
+> which is why **NU1901 to NU1904 are now errors**, set in the same file. A finding this
+> repository has not accepted, individually and in writing, stops the build.
 
 Stated plainly, because a suppressed security warning that nobody can audit is worse than
 the warning.

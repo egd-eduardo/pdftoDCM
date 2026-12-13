@@ -44,6 +44,13 @@ bash build/verify-against-dcmtk.sh                 # 94 interoperability checks,
 bash build/verify-hl7-interop.sh                   # 50 HL7 checks, needs python3 only
 ```
 
+**A NuGet audit finding fails the build.** `NU1901` to `NU1904` are errors, set in
+`Directory.Build.props`. The way to accept one is the way the five ImageSharp advisories are
+accepted: a `NuGetAuditSuppress` item for that advisory, in that same file so every project
+inherits it, with the reasoning written beside it and in section 9a of the technical
+documentation. Suppressing in one project silences that project only, which is how twenty
+five warnings sat in the logs for weeks while the documentation said otherwise.
+
 **The desktop project cannot be built on Linux or macOS**, and the view models have no
 automated coverage, because WPF will not run on a build agent. Two consequences:
 
